@@ -21,6 +21,8 @@ A launch package for a Bengaluru/Karnataka pooja-samagri supply business: a writ
 | `deploy/server.cjs` | Dependency-free Node server: static files, `GET /api/catalogue`, `GET /api/rev`, `POST /api/orders`, the `/api/admin/*` API, scrypt password hashing, signed session cookie, and SQLite via built-in `node:sqlite` (WAL, foreign keys). | `node deploy/server.cjs` with `SITE_ROOT`, `DATA_DIR`, `PORT`. |
 | `deploy/publish.sh` | Builds the app, ships a release to the VPS, reloads pm2, health-checks the site **and the database**, installs the hourly backup, and repoints Caddy. `--status` reports state without changing anything. | `./deploy/publish.sh` (Git Bash). |
 | `deploy/backup.sh` | Installed as `/usr/local/bin/pooja-backup.sh`: hourly `VACUUM INTO` snapshot, `PRAGMA integrity_check`, gzip, 7-day retention, newest-copy pointer. | Automatic via cron; run by hand with `APP_ROOT=/root/pooja /usr/local/bin/pooja-backup.sh`. |
+| `deploy/offbox-pull.ps1` | Runs on the owner's Windows PC: pulls the newest server snapshot into `D:\Backups\PoojaSetu`, checks the gzip header, keeps 30 days, logs to `pull.log`. | Automatic via Task Scheduler; run by hand with `powershell -File deploy/offbox-pull.ps1`. |
+| `deploy/install-offbox-task.ps1` | Registers or repairs the Windows task **PoojaSetu off-box backup** for the current user: daily at 10:10 and 22:10, with catch-up if the PC was off. | `powershell -ExecutionPolicy Bypass -File deploy/install-offbox-task.ps1` |
 | `tools/build-data.cjs` | Regenerates the deterministic sample catalogue and price history. Overwrites `app/data/*.json`. | `node tools/build-data.cjs` |
 | `tools/build-app.cjs` | Inlines `app/data/*.json` into `app/src/template.html` and writes `app/index.html`; validates that the generated script parses and that there are no external asset references. | `node tools/build-app.cjs` |
 
@@ -77,6 +79,7 @@ SQLite tables: `items` (price, stock, active), `kits`, `kit_lines` (bill of mate
 - **Live database (production, 30 Nov 2026)**: deployment created `/root/pooja/data/pooja.db` with 72 items and 22 kits, mode 600 in a 700 directory; `/healthz` reported `{ok:true, db:true, orders:0}`; a test order posted through the running server returned 201 (`PS-20261130-0001`, ₹84), appeared in the admin order list as `new` with its line and accepted a status change, then the test row was deleted and `/healthz` returned to `orders:0`; admin login against the generated `secrets.env` returned 200 and a working session; `secrets.env` and `pooja.db` both return 404 over HTTPS; the public page loaded `LIVE=true` and `/admin` returned the sign-in form with no console errors.
 - **Live sync** (local server, 30 Nov 2026): `/api/rev` returned catalogue and order revisions; an admin price/stock edit changed the catalogue revision and an open page adopted it without reload; a cart of 2 was clamped to 1 when another device lowered stock to 1; a refresh was postponed while the search field had focus and applied on blur; a new order and a status change moved the order revision and appeared in a signed-in admin page without reload; a short order returned 409 and left stock unchanged.
 - **Browser, end to end** (headless Chrome against the local server): home rendered from the live API (`LIVE=true`, 72 items / 22 kits); admin sign-in, stock = 2 and price = ₹50 on Kumkum saved and appeared on the item page with “Only 2 left”; the kit page showed the same availability from its tracked line; three add clicks left a cart of 2 with “Only 2 available right now”; checkout saved `PS-20261130-0001` for ₹149 (2 × ₹50 + ₹49 zone A), cleared the cart, and stock fell to 0 for both item and kit; the order appeared in the admin list and a status change to confirmed persisted; the offline `file://` page still rendered from embedded data.
+- **Off-box backup (30 Nov 2026)**: pulled `pooja-20261130-123501.db.gz` into `D:\Backups\PoojaSetu`; gzip test passed, the byte count matched the server (27,221), and the decompressed copy opened with `integrity_check = ok`, 72 items and 22 kits; the scheduled task **PoojaSetu off-box backup** ran on demand with result 0 and reported its next run.
 - **Workbook:** `check_workbook` returned no issues (no #REF, #DIV/0, #VALUE or broken references). The volume multiplier on `Assumptions!B28` was moved to 0.8 and 1.2, the dependent outputs were read back, and the input was restored to 1.0 and saved.
 
 | Multiplier | Year-1 orders | EBITDA | PAT | Lowest cash | Months below buffer | Break-even as % of Month-12 orders |
@@ -94,7 +97,7 @@ SQLite tables: `items` (price, stock, active), `kits`, `kit_lines` (bill of mate
 - Retail benchmarks are published online kit prices retrieved on 24 November 2026, not like-for-like bills of materials. Savings percentages compare our price with a comparable published kit and are labelled that way in the app and blueprint.
 - Wholesale prices are indicative market listings, not negotiated supplier quotes. Temple B2B volumes, fresh-flower wastage, muhurtham delivery reliability and repeat rates are all unvalidated.
 - The workbook is a planning model, not accounting software. Tax, GST treatment and licensing must be confirmed with a practising CA before launch.
-- The store does not take online payment, send automated notifications, or manage delivery routes. The admin console is a single shared login, not per-staff accounts. Backups run hourly on the server but stay on the same disk until an off-box copy is configured (see Backups).
+- The store does not take online payment, send automated notifications, or manage delivery routes. The admin console is a single shared login, not per-staff accounts. Backups run hourly on the server and are copied to the owner's PC twice a day (see Backups), so a lost server no longer means lost data; the PC must be switched on for the copy to happen.
 - Orders placed by the public are real rows in the store database with status `new`; there is no spam or abuse protection beyond basic field validation.
 
 ## Where the evidence comes from
@@ -130,4 +133,16 @@ pm2 start pooja
 curl -s http://172.17.0.1:3200/healthz                       # {"ok":true,"db":true,...}
 ```
 
-The copies sit on the same disk as the database, so they protect against a bad edit or a corrupted file, not against losing the server. Copy `latest.txt` (or the whole `backups` folder) to another machine periodically; that off-box step is the owner's call.
+### Off-box copy (owner's PC)
+
+`deploy/offbox-pull.ps1` pulls the newest server snapshot into `D:\Backups\PoojaSetu` on the owner's Windows PC, keeps 30 days there, and appends to `pull.log`. A Windows Task Scheduler job named **PoojaSetu off-box backup** runs it at 10:10 and 22:10, and starts late if the PC was switched off at the scheduled time. The folder grants access only to the owner's Windows account, SYSTEM and Administrators. The SSH key `~/.ssh/nexora_kvm1_ed25519` must exist on that PC; `deploy/install-offbox-task.ps1` recreates the task on a new machine.
+
+Check the local copies:
+
+```powershell
+Get-ChildItem D:\Backups\PoojaSetu
+Get-Content D:\Backups\PoojaSetu\pull.log -Tail 5
+Get-ScheduledTaskInfo -TaskName 'PoojaSetu off-box backup'
+```
+
+If the server is lost, upload the newest local `pooja-*.db.gz` to the replacement server and follow the restore steps above using that file (gunzip it first). The off-box copy is still only as fresh as the last run — at most about 12 hours old — and it lives on one PC, so once a month copy the newest file from `D:\Backups\PoojaSetu` to an external drive or cloud folder. That last hop is the owner's call.
