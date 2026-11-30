@@ -1,8 +1,8 @@
 # PoojaSetu — Bengaluru pooja-samagri supply business
 
-A launch package for a Bengaluru/Karnataka pooja-samagri supply business: a written blueprint, a live financial model, and a working price-comparison app.
+A launch package for a Bengaluru/Karnataka pooja-samagri supply business: a written blueprint, a live financial model, and a working price-comparison store backed by SQLite with an admin console.
 
-**Try the prototype: [nexorasoftwares.store](https://nexorasoftwares.store)** — the same single-file app, served over HTTPS. The business plan and financial model are downloadable there under *Launch package* in the footer.
+**Try it: [nexorasoftwares.store](https://nexorasoftwares.store)** — the same app, served over HTTPS. The business plan and financial model are downloadable there under *Launch package* in the footer. The store console is at **[/admin](https://nexorasoftwares.store/admin)**.
 
 **All prices are illustrative sample data, not live mandi rates or supplier quotes.** The plan is pre-launch: no supplier, customer or temple contract is signed. Every material claim in the blueprint is tagged `[QUOTED]`, `[BENCHMARK]`, `[ESTIMATE]` or is a formula output from the workbook.
 
@@ -12,15 +12,18 @@ A launch package for a Bengaluru/Karnataka pooja-samagri supply business: a writ
 |---|---|---|
 | `docs/business-blueprint.docx` | 33-page business plan: 18 sections plus appendices. Covers the customer problem, market sizing, competition, the 13 ritual families and 22 kits, pricing policy, sourcing, operations, technology, go-to-market, team, compliance, the full financial plan, risks, a 90-day roadmap, validation plan, BOM snapshots, a sample price sheet, branding options and sources. | Word (2016 or later recommended). The table of contents updates when Word opens the file; press `Ctrl+A`, `F9` if page numbers look stale. |
 | `finance/pooja-financial-model.xlsx` | 11-tab model with live formulas: README, Assumptions, Startup Costs, Kit Costing, Volume & Mix, Monthly P&L, Cash Flow, Break-Even, Scenarios, Tracker, Price Sheet. Blue cells are inputs, black cells are formulas, green cells are outputs. | Excel or LibreOffice. Edit the blue inputs on **Assumptions**; press `F9` to recalculate. |
-| `app/index.html` | Single-file offline prototype: daily item rate board, 72 items, 22 kits, 13 ritual families, itemised kit pages, retail-benchmark comparison, compare tray (max 4), cart, pincode delivery zones, print view and WhatsApp order handoff. No CDN, no server. | Double-click it, or open `file:///.../app/index.html`. Works in Chrome, Edge and Firefox. |
-| `app/data/items.json` | Editable catalogue: id, English and Kannada names, category, unit, mandi price, our price, market benchmark, wastage. | Any text editor or JSON viewer. |
-| `app/data/kits.json` | 22 kit definitions with bill-of-materials lines, price, cost, benchmark and savings. | Any text editor. |
-| `app/data/price-history.json` | Deterministic 7-day sample price series used by the sparklines. | Any text editor. |
-| `app/src/template.html` | App template with a `/*__DATA__*/` token. The build script replaces the token with the JSON payload. | Code editor. |
+| `app/index.html` | Single-file storefront: daily item rate board, 72 items, 22 kits, 13 ritual families, itemised kit pages, retail-benchmark comparison, compare tray (max 4), cart, pincode delivery zones, stock counts, print view, order placement and WhatsApp handoff. No CDN. | Double-click for the offline demo (embedded sample data), or serve it to use the live catalogue. |
+| `app/admin.html` | Store console: email/password sign-in, orders with status changes, item prices/mandi/retail/stock, kit prices and visibility. | Served at `/admin` by `deploy/server.cjs`. |
+| `app/data/items.json` | Seed catalogue: id, English and Kannada names, category, unit, mandi price, our price, market benchmark, wastage. | Any text editor or JSON viewer. Seeds a **fresh** database only. |
+| `app/data/kits.json` | Seed for 22 kit definitions with bill-of-materials lines, price, cost, benchmark and savings. | Any text editor. |
+| `app/data/price-history.json` | Deterministic 7-day sample price series used by the sparklines and the offline demo. | Any text editor. |
+| `app/src/template.html` | App template with a `/*__DATA__*/ null` token. The build script replaces the token with the JSON payload; when the app is served by `server.cjs`, `/api/catalogue` overrides that payload at boot. | Code editor. |
+| `deploy/server.cjs` | Dependency-free Node server: static files, `GET /api/catalogue`, `POST /api/orders`, the `/api/admin/*` API, scrypt password hashing, signed session cookie, and SQLite via built-in `node:sqlite` (WAL, foreign keys). | `node deploy/server.cjs` with `SITE_ROOT`, `DATA_DIR`, `PORT`. |
+| `deploy/publish.sh` | Builds the app, ships a release to the VPS, reloads pm2, health-checks the site **and the database**, and repoints Caddy. `--status` reports state without changing anything. | `./deploy/publish.sh` (Git Bash). |
 | `tools/build-data.cjs` | Regenerates the deterministic sample catalogue and price history. Overwrites `app/data/*.json`. | `node tools/build-data.cjs` |
 | `tools/build-app.cjs` | Inlines `app/data/*.json` into `app/src/template.html` and writes `app/index.html`; validates that the generated script parses and that there are no external asset references. | `node tools/build-app.cjs` |
 
-Requires Node.js 18+ (tested on 24). There are no npm dependencies.
+Requires Node.js 22.5+ for the server (`node:sqlite`); built and tested on Node 24. The app build has no npm dependencies.
 
 ## Base-case numbers to know
 
@@ -41,18 +44,37 @@ These are the model's Base-case outputs, the same figures used in the blueprint.
 
 The Base case deliberately loses about ₹1 lakh at EBITDA level in Year 1. Cash stays above the ₹1 lakh buffer, with only ₹26,970 of headroom at the low point. The earlier plan's 380–450 break-even estimate is reconciled in Section 14 of the blueprint: 266 is the model floor, 350 is the stress floor at a ₹2,000 AOV.
 
-## How to change prices and rebuild the app
+## Running the store locally
 
-1. Edit `app/data/items.json`, `app/data/kits.json` or `app/data/price-history.json`.
-2. Run `node tools/build-app.cjs`.
-3. Reopen `app/index.html`. The JSON is embedded, so the page works with no network connection.
+```bash
+SITE_ROOT="$(pwd)/app" DATA_DIR="$(pwd)/.data" HOST=127.0.0.1 PORT=3200 node deploy/server.cjs
+```
 
-If you run `node tools/build-data.cjs`, it regenerates all four data files from the hardcoded sample arrays and overwrites your edits. Use it only when you want to reset the sample data.
+Open http://127.0.0.1:3200. On first start the server creates `DATA_DIR/pooja.db`, seeds it from `app/data/*.json` (72 items, 22 kits, price history) and creates one admin account. `DATA_DIR/secrets.env` (mode 0600) is generated with `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `WHATSAPP`; read that file to sign in at `/admin`. The file is never served, logged or committed.
 
-Cart, compare and delivery-zone state persist in `localStorage` under `pooja.cart.v1`, `pooja.compare.v1` and `pooja.profile.v1`.
+## Changing prices, stock and orders
+
+Everything the store sells is edited at **`/admin`**, not by rebuilding:
+
+- **Orders** — every checkout is stored with its lines, customer, pincode/zone, fee and totals. Status moves through new → confirmed → packed → delivered (or cancelled).
+- **Items & prices** — mandi rate, our price, retail benchmark, stock and visibility. Leave stock blank for untracked; a number makes it tracked and decremented on each order.
+- **Kits** — kit price and visibility. Kit availability is `min(floor(stock ÷ qty))` across the tracked items inside it, so a kit goes out of stock when any tracked ingredient runs out.
+
+The JSON files only seed a **fresh** database. If the database already exists they are ignored. To reset to the sample catalogue, stop the server and delete `DATA_DIR/pooja.db` (and its `-wal`/`-shm` files) before starting again — this deletes orders too.
+
+The storefront reads its catalogue from `GET /api/catalogue` on every load, so an admin price edit is visible on the next page load. `POST /api/orders` re-checks prices and stock server-side and rejects a short line with HTTP 409 and the list of short items. If the page is opened from `file://` (no server), it falls back to the embedded sample data and the WhatsApp handoff.
+
+State in the browser persists in `localStorage` under `pooja.cart.v1`, `pooja.compare.v1` and `pooja.profile.v1`.
+
+## Data model
+
+SQLite tables: `items` (price, stock, active), `kits`, `kit_lines` (bill of materials), `price_history`, `orders`, `order_lines`, `admins`, `settings`. Delivery zones are A–D by 560xxx pincode (₹49 / ₹69 / ₹89 / ₹119), identical in the browser and on the server.
 
 ## Verification performed
 
+- **Database and API** (local SQLite): first boot seeded 72 items and 22 kits and created the admin; `GET /healthz` reported `{db:true, items:72}`; `POST /api/orders` with a kit plus a loose item returned `PS-YYYYMMDD-0001` and incremented the order count; an admin price/stock patch appeared in `GET /api/catalogue`; ordering 4 of an item with stock 3 returned HTTP 409 and named the shortage; order status PATCH and kit price PATCH returned 200.
+- **Live database (production, 30 Nov 2026)**: deployment created `/root/pooja/data/pooja.db` with 72 items and 22 kits, mode 600 in a 700 directory; `/healthz` reported `{ok:true, db:true, orders:0}`; a test order posted through the running server returned 201 (`PS-20261130-0001`, ₹84), appeared in the admin order list as `new` with its line and accepted a status change, then the test row was deleted and `/healthz` returned to `orders:0`; admin login against the generated `secrets.env` returned 200 and a working session; `secrets.env` and `pooja.db` both return 404 over HTTPS; the public page loaded `LIVE=true` and `/admin` returned the sign-in form with no console errors.
+- **Browser, end to end** (headless Chrome against the local server): home rendered from the live API (`LIVE=true`, 72 items / 22 kits); admin sign-in, stock = 2 and price = ₹50 on Kumkum saved and appeared on the item page with “Only 2 left”; the kit page showed the same availability from its tracked line; three add clicks left a cart of 2 with “Only 2 available right now”; checkout saved `PS-20261130-0001` for ₹149 (2 × ₹50 + ₹49 zone A), cleared the cart, and stock fell to 0 for both item and kit; the order appeared in the admin list and a status change to confirmed persisted; the offline `file://` page still rendered from embedded data.
 - **Workbook:** `check_workbook` returned no issues (no #REF, #DIV/0, #VALUE or broken references). The volume multiplier on `Assumptions!B28` was moved to 0.8 and 1.2, the dependent outputs were read back, and the input was restored to 1.0 and saved.
 
 | Multiplier | Year-1 orders | EBITDA | PAT | Lowest cash | Months below buffer | Break-even as % of Month-12 orders |
@@ -62,7 +84,7 @@ Cart, compare and delivery-zone state persist in `localStorage` under `pooja.car
 | 1.2 | 3,798 | +₹2,13,179 | +₹1,14,884 | ₹2,10,164 | 0 | 38.9% |
 
   The break-even order count (266) stays fixed because it depends on contribution per order, not volume; the month-12 coverage and cash outcomes move as expected. At 0.8x the buffer is breached in six months, which is the point of the stress test.
-- **App:** opened via `file://` in Chrome and Edge; zero console errors and zero external asset requests; no horizontal overflow at 360px; add-kit → reload → cart persists; compare tray capped at four; unknown pincode falls back to the outer zone; print preview hides navigation and shows the price list; the WhatsApp handoff is a user-clicked `wa.me` link, not an automatic network call.
+- **App:** zero console errors and zero external asset requests; no horizontal overflow at 360px; compare tray capped at four; unknown pincode falls back to the outer zone; print preview hides navigation and shows the price list; the WhatsApp handoff is a user-clicked `wa.me` link, not an automatic network call.
 - **Blueprint:** `check_document` found no structural errors, only the expected field notices for the Word-computed table of contents; all 13 ritual families are present; six financial figures were spot-matched to the workbook; the document was rendered to PDF with Word and key pages were inspected, with table widths and pagination corrected.
 
 ## Honest caveats
@@ -70,7 +92,8 @@ Cart, compare and delivery-zone state persist in `localStorage` under `pooja.car
 - Retail benchmarks are published online kit prices retrieved on 24 November 2026, not like-for-like bills of materials. Savings percentages compare our price with a comparable published kit and are labelled that way in the app and blueprint.
 - Wholesale prices are indicative market listings, not negotiated supplier quotes. Temple B2B volumes, fresh-flower wastage, muhurtham delivery reliability and repeat rates are all unvalidated.
 - The workbook is a planning model, not accounting software. Tax, GST treatment and licensing must be confirmed with a practising CA before launch.
-- The app is a sales and research prototype: it does not take payment, manage stock, authenticate users or update prices without a rebuild.
+- The store does not take online payment, send automated notifications, or manage delivery routes. The admin console is a single shared login, not per-staff accounts. Scheduled database backups are not set up yet.
+- Orders placed by the public are real rows in the store database with status `new`; there is no spam or abuse protection beyond basic field validation.
 
 ## Where the evidence comes from
 
@@ -78,4 +101,4 @@ The blueprint's sources appendix lists each source with its URL, retrieval date 
 
 ## Publishing
 
-The live site is a static release: `app/index.html` plus `app/data` and the two downloads, served by a dependency-free Node server under pm2 (`pooja`) on a private bridge port, with Caddy terminating HTTPS. `deploy/publish.sh` rebuilds the app, ships a new release and health-checks it; `deploy/publish.sh --status` reports state without changing anything.
+The live site is a Node release under pm2 (`pooja`) on a private bridge port, with Caddy terminating HTTPS. `deploy/publish.sh` rebuilds the app, ships `deploy/server.cjs` plus a new release, reloads pm2, checks `/` **and** `/healthz` (database reachable), and rolls back if either fails. Persistent state lives in `/root/pooja/data` (`pooja.db`, `secrets.env`) outside the release folders, so deploys do not touch prices, stock or orders. `deploy/publish.sh --status` reports state without changing anything.

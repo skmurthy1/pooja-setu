@@ -5,10 +5,10 @@
 #   APP_ROOT=/root/pooja2 ./deploy/publish.sh
 #
 # The box at 189.72.183.121 also runs Nexora Books (pm2 `nexora`, 3000), the
-# grocery prototype (pm2 `grocery`, 3100), WordPress and a money-tracker, all
-# behind one Caddy container that owns 80/443. PoojaSetu is a static site, so
-# it gets its own directory, pm2 name and port, and reuses the existing Caddy
-# route only by changing which port that route proxies to.
+# retired grocery prototype, WordPress and a money-tracker, all behind one
+# Caddy container that owns 80/443. PoojaSetu gets its own directory, pm2 name
+# and port, with SQLite in $APP_ROOT/data; it reuses the existing Caddy route
+# only by changing which port that route proxies to.
 # ============================================================================
 
 SSH_TARGET="${SSH_TARGET:-root@189.72.183.121}"

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PoojaSetu · Store admin</title>
+<style>
+  :root{--maroon:#6B1D2A;--saffron:#C4501A;--ivory:#FBF1E3;--line:#E4D3BC;--ink:#2C2118;--muted:#7A6654;--ok:#2F7A4E;--bad:#A22C2C}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--ivory)}
+  header{background:var(--maroon);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header b{font-size:18px;letter-spacing:.2px}
+  header .sp{flex:1}
+  header a{color:#FBE5C8}
+  main{max-width:1180px;margin:0 auto;padding:20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+  h1{font-size:22px;margin:0 0 6px}
+  h2{font-size:17px;margin:0 0 12px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input,select,button{font:inherit}
+  input,select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  input[type=number]{width:96px}
+  button{cursor:pointer;border:0;border-radius:8px;padding:8px 14px;background:var(--saffron);color:#fff}
+  button.ghost{background:transparent;color:var(--maroon);border:1px solid var(--line)}
+  button:disabled{opacity:.6;cursor:default}
+  .tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+  .tabs button[aria-selected=true]{background:var(--maroon)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  tr.off td{opacity:.45}
+  .muted{color:var(--muted)}
+  .err{color:var(--bad);margin:8px 0}
+  .ok{color:var(--ok)}
+  .login{max-width:380px;margin:8vh auto}
+  .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .order{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#FFFDF8}
+  .order .top{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .order .top b{font-size:15px}
+  .order details{margin-top:6px}
+  .order ul{margin:6px 0 0;padding-left:18px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--ivory);border:1px solid var(--line);font-size:12px}
+  .hide{display:none}
+  @media (max-width:720px){table{font-size:13px} input[type=number]{width:74px}}
+</style>
+</head>
+<body>
+<header>
+  <b>PoojaSetu</b><span class="muted" style="color:#F3D9BE">store admin</span>
+  <span class="sp"></span>
+  <span id="who" class="hide"></span>
+  <a href="/" id="siteLink">View site</a>
+  <button id="logout" class="ghost hide" style="color:#fff;border-color:#ffffff55">Sign out</button>
+</header>
+
+<main>
+  <section id="loginView" class="card login">
+    <h1>Sign in</h1>
+    <p class="muted">Prices, stock and orders.</p>
+    <form id="loginForm">
+      <div style="margin-bottom:12px"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required style="width:100%"></div>
+      <div style="margin-bottom:12px"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required style="width:100%"></div>
+      <p class="err" id="loginErr" hidden></p>
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="adminView" class="hide">
+    <div class="tabs" role="tablist">
+      <button data-tab="orders" aria-selected="true">Orders</button>
+      <button data-tab="items" aria-selected="false">Items & prices</button>
+      <button data-tab="kits" aria-selected="false">Kits</button>
+    </div>
+    <p class="err" id="msg" hidden></p>
+
+    <div id="tab-orders" class="card">
+      <h2>Orders</h2>
+      <p class="muted" style="margin-top:-6px">Newest first. Changing a status saves immediately.</p>
+      <div id="orders"></div>
+    </div>
+
+    <div id="tab-items" class="card hide">
+      <h2>Items & prices</h2>
+      <p class="muted" style="margin-top:-6px">Mandi rate, our price and local retail in ₹. Leave stock blank for untracked; a number tracks and decrements stock. Untick “live” to hide an item.</p>
+      <div style="overflow:auto"><table id="itemsTable"></table></div>
+    </div>
+
+    <div id="tab-kits" class="card hide">
+      <h2>Kits</h2>
+      <p class="muted" style="margin-top:-6px">Kit price is what customers pay. Availability follows the tracked items inside the kit.</p>
+      <div style="overflow:auto"><table id="kitsTable"></table></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+const fmt = n => '₹' + nf.format(Math.round(Number(n)||0));
+
+async function api(url, opts){
+  const r = await fetch(url, Object.assign({headers:{'Content-Type':'application/json'}}, opts||{}));
+  let data = null;
+  try { data = await r.json(); } catch {}
+  if (!r.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
+  return data;
+}
+function flash(text, bad){
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = bad ? 'err' : 'ok';
+  el.hidden = false;
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => { el.hidden = true; }, 4000);
+}
+
+/* ---------- auth ---------- */
+async function boot(){
+  try {
+    const s = await api('/api/admin/session');
+    showAdmin(s.email);
+  } catch { showLogin(); }
+}
+function showLogin(){
+  $('#loginView').classList.remove('hide');
+  $('#adminView').classList.add('hide');
+  $('#logout').classList.add('hide');
+  $('#who').classList.add('hide');
+}
+async function showAdmin(email){
+  $('#loginView').classList.add('hide');
+  $('#adminView').classList.remove('hide');
+  $('#logout').classList.remove('hide');
+  $('#who').classList.remove('hide');
+  $('#who').textContent = email;
+  await Promise.all([loadOrders(), loadItems(), loadKits()]);
+}
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#loginErr'); err.hidden = true;
+  const btn = $('#loginForm button'); btn.disabled = true;
+  try {
+    const out = await api('/api/admin/login', {method:'POST', body: JSON.stringify({email: $('#email').value, password: $('#password').value})});
+    $('#password').value = '';
+    await showAdmin(out.email);
+  } catch (ex) {
+    err.textContent = ex.message; err.hidden = false;
+  } finally { btn.disabled = false; }
+});
+$('#logout').addEventListener('click', async () => {
+  try { await api('/api/admin/logout', {method:'POST'}); } catch {}
+  showLogin();
+});
+
+/* ---------- tabs ---------- */
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  for (const t of ['orders','items','kits']) $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab);
+});
+
+/* ---------- orders ---------- */
+async function loadOrders(){
+  const {orders} = await api('/api/admin/orders');
+  $('#orders').innerHTML = orders.length ? orders.map(o => {
+    const lines = o.lines.map(l => '<li>' + esc(l.name) + ' — ' + l.qty + ' × ' + fmt(l.unit_price) + ' = ' + fmt(l.line_total) + '</li>').join('');
+    return '<div class="order">' +
+      '<div class="top"><b>#' + o.id + '</b><span class="pill">' + esc(o.status) + '</span>' +
+      '<span>' + esc(o.name) + ' · ' + esc(o.phone) + '</span>' +
+      '<span class="muted">' + esc(o.pincode) + ' · zone ' + esc(o.zone_code || '—') + '</span>' +
+      '<span class="muted">' + esc(new Date(o.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</span>' +
+      '<span style="margin-left:auto"><b>' + fmt(o.total) + '</b></span>' +
+      '<select data-status="' + o.id + '">' + ['new','confirmed','packed','delivered','cancelled'].map(s => '<option' + (s===o.status?' selected':'') + '>' + s + '</option>').join('') + '</select>' +
+      '</div>' +
+      '<details><summary>' + o.lines.length + ' line' + (o.lines.length===1?'':'s') + ' · subtotal ' + fmt(o.subtotal) + ' · delivery ' + fmt(o.fee) + '</summary><ul>' + lines + '</ul>' +
+      (o.delivery_date ? '<p class="muted">Delivery date: ' + esc(o.delivery_date) + '</p>' : '') +
+      (o.note ? '<p class="muted">Notes: ' + esc(o.note) + '</p>' : '') +
+      '</details></div>';
+  }).join('') : '<p class="muted">No orders yet.</p>';
+}
+$('#orders').addEventListener('change', async e => {
+  const sel = e.target.closest('select[data-status]'); if (!sel) return;
+  try {
+    await api('/api/admin/orders/' + sel.dataset.status, {method:'PATCH', body: JSON.stringify({status: sel.value})});
+    flash('Order #' + sel.dataset.status + ' → ' + sel.value);
+  } catch (ex) { flash(ex.message, true); }
+});
+
+/* ---------- items ---------- */
+let ITEMS = [];
+async function loadItems(){
+  ITEMS = (await api('/api/admin/items')).items;
+  $('#itemsTable').innerHTML = '<thead><tr><th>Item</th><th>Unit</th><th>Mandi ₹</th><th>Our ₹</th><th>Retail ₹</th><th>Stock</th><th>Live</th><th></th></tr></thead><tbody>' +
+    ITEMS.map(it => '<tr data-id="' + esc(it.id) + '" class="' + (it.active ? '' : 'off') + '">' +
+      '<td><b>' + esc(it.name) + '</b><br><span class="muted">' + esc(it.id) + '</span></td>' +
+      '<td class="muted">' + esc(it.unit) + '</td>' +
+      '<td><input type="number" step="0.01" min="0" data-f="mandi" value="' + it.mandi + '"></td>' +
+      '<td><input type="number" step="0.01" min="0" data-f="our" value="' + it.our + '"></td>' +
+      '<td><input type="number" step="0.01" min="0" data-f="market" value="' + it.market + '"></td>' +
+      '<td><input type="number" step="1" min="0" data-f="stock" value="' + (it.stock == null ? '' : it.stock) + '" placeholder="—"></td>' +
+      '<td><input type="checkbox" data-f="active"' + (it.active ? ' checked' : '') + '></td>' +
+      '<td><button data-save-item="' + esc(it.id) + '">Save</button></td></tr>').join('') + '</tbody>';
+}
+$('#itemsTable').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-save-item]'); if (!b) return;
+  const tr = b.closest('tr');
+  const val = f => tr.querySelector('[data-f="' + f + '"]');
+  const body = {
+    mandi: Number(val('mandi').value), our: Number(val('our').value), market: Number(val('market').value),
+    stock: val('stock').value === '' ? null : Number(val('stock').value),
+    active: val('active').checked
+  };
+  b.disabled = true;
+  try { await api('/api/admin/items/' + encodeURIComponent(b.dataset.saveItem), {method:'PATCH', body: JSON.stringify(body)}); flash('Saved ' + b.dataset.saveItem); }
+  catch (ex) { flash(ex.message, true); }
+  finally { b.disabled = false; }
+});
+
+/* ---------- kits ---------- */
+let KITS = [];
+async function loadKits(){
+  KITS = (await api('/api/admin/kits')).kits;
+  $('#kitsTable').innerHTML = '<thead><tr><th>Kit</th><th>Group</th><th>Price ₹</th><th>Retail ₹</th><th>Live</th><th></th></tr></thead><tbody>' +
+    KITS.map(k => '<tr data-id="' + esc(k.id) + '" class="' + (k.active ? '' : 'off') + '">' +
+      '<td><b>' + esc(k.name) + '</b><br><span class="muted">' + esc(k.id) + '</span></td>' +
+      '<td class="muted">' + esc(k.group) + '</td>' +
+      '<td><input type="number" step="1" min="0" data-f="price" value="' + k.price + '"></td>' +
+      '<td class="muted">' + fmt(k.benchmark) + '</td>' +
+      '<td><input type="checkbox" data-f="active"' + (k.active ? ' checked' : '') + '></td>' +
+      '<td><button data-save-kit="' + esc(k.id) + '">Save</button></td></tr>').join('') + '</tbody>';
+}
+$('#kitsTable').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-save-kit]'); if (!b) return;
+  const tr = b.closest('tr');
+  const body = {price: Number(tr.querySelector('[data-f="price"]').value), active: tr.querySelector('[data-f="active"]').checked};
+  b.disabled = true;
+  try { await api('/api/admin/kits/' + encodeURIComponent(b.dataset.saveKit), {method:'PATCH', body: JSON.stringify(body)}); flash('Saved ' + b.dataset.saveKit); }
+  catch (ex) { flash(ex.message, true); }
+  finally { b.disabled = false; }
+});
+
+boot();
+</script>
+</body>
+</html>

@@ -114,6 +114,10 @@ main{padding:18px 0 40px;min-height:60vh}
 .kit-card .price-line s{color:var(--muted)}
 .kit-card .bench{font-size:12px;color:var(--muted)}
 .save{display:inline-block;background:var(--green-soft);color:#145C33;font-weight:800;border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap}
+.stock{display:inline-block;font-size:12px;font-weight:700;margin-top:4px}
+.stock.low{color:#A8641C}
+.stock.out{color:#A22C2C}
+button[disabled]{opacity:.55;cursor:not-allowed}
 .kit-card a.stretch{text-decoration:none;color:inherit;display:block}
 .kit-card a.stretch:hover h3{color:var(--saffron-dark)}
 
@@ -301,12 +305,12 @@ footer b{color:var(--maroon)}
 <footer>
   <div class="wrap foot-grid">
     <div class="disclaimer">
-      <p><b>PoojaSetu</b> — wholesale-mandi pooja samagri for Bengaluru temples, priests and families. Working name; prototype only.</p>
-      <p>All rates, benchmarks and savings are <b>illustrative sample data</b> assembled on 24 Nov 2026 — not live mandi prices. No orders, payments or deliveries are processed here. The WhatsApp number is a placeholder.</p>
+      <p><b>PoojaSetu</b> — wholesale-mandi pooja samagri for Bengaluru temples, priests and families. Working name; pre-launch.</p>
+      <p>Rates, benchmarks and savings are <b>illustrative sample data</b> assembled on 24 Nov 2026 — not live mandi prices. Orders placed here are saved to the store order book; no payment is taken online. The WhatsApp number is a placeholder.</p>
     </div>
     <div class="foot-links">
       <p><b>Sample catalogue</b><br>22 ritual kits · 72 loose items<br>8 categories · 4 ritual groups</p>
-      <p><a href="#/items">Browse today's rate board</a></p>
+      <p><a href="#/items">Browse today's rate board</a><br><a href="/admin">Store admin</a></p>
       <p><b>Launch package</b><br><a href="downloads/PoojaSetu-business-plan.docx" download>Business plan (Word)</a><br><a href="downloads/PoojaSetu-financial-model.xlsx" download>Financial model (Excel)</a></p>
     </div>
   </div>
@@ -315,11 +319,26 @@ footer b{color:var(--maroon)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-const DATA = /*__DATA__*/ null;
-const ITEMS = DATA.items, KITS = DATA.kits, HIST = DATA.history, CATS = DATA.categories, META = DATA.meta, GROUPS = DATA.groups;
-const WA = '919876543210';
-const byId = new Map(ITEMS.map(i => [i.id, i]));
-const kitById = new Map(KITS.map(k => [k.id, k]));
+/* The build inlines the sample catalogue here so the file also opens from
+   file://. When served by the store server, GET /api/catalogue (SQLite) is the
+   source of truth and replaces this copy at boot. */
+let DATA = /*__DATA__*/ null;
+let ITEMS, KITS, HIST, CATS, META, GROUPS, byId, kitById, WA, LIVE = false;
+
+function adoptCatalogue(doc) {
+  DATA = doc;
+  ITEMS = doc.items || [];
+  KITS = doc.kits || [];
+  HIST = doc.history || {};
+  CATS = doc.categories || {};
+  META = doc.meta || {};
+  GROUPS = doc.groups || {};
+  byId = new Map(ITEMS.map(i => [i.id, i]));
+  kitById = new Map(KITS.map(k => [k.id, k]));
+  WA = doc.whatsapp || '919876543210';
+}
+adoptCatalogue(DATA);
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
@@ -332,7 +351,7 @@ function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.p
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
 const state = {
-  cart: [], compare: [], search: '', cat: 'all', sort: 'name', group: 'all',
+  cart: [], compare: [], search: '', cat: 'all', sort: 'name', group: 'all', lastOrder: null,
   profile: { name: '', phone: '', pincode: '', date: '', notes: '' }
 };
 state.cart = (load(KEY.cart, []) || []).filter(e => e && e.kind && e.id && e.qty > 0 && (e.kind === 'item' ? byId.has(e.id) : kitById.has(e.id)));
@@ -439,16 +458,46 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('on'), 2800);
 }
 
+/* ---------- stock ---------- */
+const stockTracked = v => v !== null && v !== undefined;
+function stockNote(v) {
+  if (!stockTracked(v)) return '';
+  if (v <= 0) return '<span class="stock out">Out of stock</span>';
+  if (v <= 5) return '<span class="stock low">Only ' + v + ' left</span>';
+  return '';
+}
+function addButton(kind, row, cls, label) {
+  const out = stockTracked(row.stock) && row.stock <= 0;
+  return '<button class="' + cls + '" data-act="add-' + kind + '" data-id="' + row.id + '"' + (out ? ' disabled aria-disabled="true"' : '') + '>' + (out ? 'Out of stock' : label) + '</button>';
+}
+function limitFor(kind, id) {
+  const row = kind === 'item' ? byId.get(id) : kitById.get(id);
+  return row && stockTracked(row.stock) ? Math.max(0, Math.floor(row.stock)) : 99;
+}
+
 /* ---------- cart & compare mutations ---------- */
 function addToCart(kind, id) {
+  const row = kind === 'item' ? byId.get(id) : kitById.get(id);
+  if (!row) return false;
+  const cap = limitFor(kind, id);
+  if (cap <= 0) { toast(row.name + ' is out of stock.'); return false; }
   const e = state.cart.find(x => x.kind === kind && x.id === id);
-  if (e) e.qty = Math.min(99, e.qty + 1); else state.cart.push({ kind, id, qty: 1 });
+  if (e && e.qty >= cap) { toast('Only ' + cap + ' available right now.'); return false; }
+  if (e) e.qty = Math.min(cap, e.qty + 1); else state.cart.push({ kind, id, qty: 1 });
   save(KEY.cart, state.cart); updateChrome();
+  return true;
 }
 function changeQty(kind, id, d) {
   const e = state.cart.find(x => x.kind === kind && x.id === id);
   if (!e) return;
-  e.qty += d;
+  if (d > 0) {
+    const cap = limitFor(kind, id);
+    if (cap <= 0) { toast('That line is out of stock.'); return; }
+    if (e.qty >= cap) { toast('Only ' + cap + ' available right now.'); return; }
+    e.qty = Math.min(cap, e.qty + d);
+  } else {
+    e.qty += d;
+  }
   if (e.qty <= 0) state.cart = state.cart.filter(x => !(x.kind === kind && x.id === id));
   save(KEY.cart, state.cart);
 }
@@ -515,9 +564,10 @@ function kitCard(k) {
     '<p style="font-size:14px;color:#4A3D31">' + esc(k.desc) + '</p>' +
     '<div class="bench">' + k.lines.length + ' items · published retail ' + fmt(k.benchmark) + '</div>' +
     '<div class="price-line"><b>' + fmt(k.price) + '</b><s>' + fmt(k.benchmark) + '</s><span class="save">' + pct(saved) + ' less</span></div>' +
+    stockNote(k.stock) +
     '<div class="actions" style="display:flex;gap:8px;margin-top:8px">' +
     '<a class="btn small ghost" href="#/kit/' + k.id + '" style="flex:1">View kit</a>' +
-    '<button class="btn small" data-act="add-kit" data-id="' + k.id + '">Add ' + fmt(k.price) + '</button>' +
+    addButton('kit', k, 'btn small', 'Add ' + fmt(k.price)) +
     '</div></article>';
 }
 
@@ -531,8 +581,9 @@ function itemCard(it) {
     '<div class="kn" lang="kn">' + esc(it.kn) + '</div></div></div>' +
     '<div class="unit">' + esc(it.unit) + (pu ? ' · <span class="per">' + pu.label + '</span>' : '') + '</div>' +
     '<div class="prices"><b>' + fmt(it.our) + '</b><s>' + fmt(it.market) + '</s><span class="save">' + pct(saved) + ' less</span></div>' +
+    stockNote(it.stock) +
     '<div class="actions">' +
-    '<button class="btn small" data-act="add-item" data-id="' + it.id + '">Add</button>' +
+    addButton('item', it, 'btn small', 'Add') +
     '<button class="icon-btn" data-act="cmp" data-id="' + it.id + '" aria-pressed="' + inCmp + '" title="Compare ' + esc(it.name) + '" aria-label="Compare ' + esc(it.name) + '">' + scaleIcon() + '</button>' +
     '</div></article>';
 }
@@ -688,9 +739,10 @@ function kitPage(id) {
         '<p class="saved" style="margin:6px 0 2px">Save ' + fmt(saved) + ' · ' + pct(saved / k.benchmark) + ' less</p>' +
         '<p class="hint">Sum of local retail for these contents: ' + fmt(k.marketSum) + (marketSaved > 0 ? ' · ' + fmt(marketSaved) + ' lower' : '') + '.</p>' +
         '<div style="display:grid;gap:8px;margin-top:12px">' +
-          '<button class="btn block" data-act="add-kit" data-id="' + k.id + '">Add kit · ' + fmt(k.price) + '</button>' +
+          addButton('kit', k, 'btn block', 'Add kit · ' + fmt(k.price)) +
           '<a class="btn ghost block" href="https://wa.me/' + WA + '?text=' + encodeURIComponent('Hi PoojaSetu, please customise the ' + k.name + ' kit (' + k.lines.length + ' items). Share the itemised mandi receipt and any fresh-item swaps.') + '" target="_blank" rel="noopener">' + waIcon() + ' Customise on WhatsApp</a>' +
         '</div>' +
+        stockNote(k.stock) +
         '<p class="hint" style="margin-top:10px">Add fresh flowers, extra coconuts or a second kalash at checkout or on WhatsApp.</p>' +
       '</div></aside>' +
     '</div>';
@@ -754,8 +806,7 @@ function itemPage(id) {
         '<p class="muted">' + esc(CATS[it.category]) + ' · ' + esc(it.unit) + (pu ? ' · ' + pu.label : '') + '</p>' +
         '<div class="card" style="margin:14px 0">' +
           '<div class="sec-head" style="margin-bottom:6px"><h2 style="font-size:17px">Seven sample days</h2><span class="muted" style="font-size:13px">' + (chg >= 0 ? '+' : '') + (chg * 100).toFixed(1) + '% over the window</span></div>' +
-          (vals.length ? spark(it.id, vals) : '<p class="muted">No history for this item.</p>') +
-          '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px"><span>' + fmt(Math.min.apply(null, vals)) + ' low</span><span>' + fmt(Math.max.apply(null, vals)) + ' high</span></div>' +
+          (vals.length ? spark(it.id, vals) + '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px"><span>' + fmt(Math.min.apply(null, vals)) + ' low</span><span>' + fmt(Math.max.apply(null, vals)) + ' high</span></div>' : '<p class="muted">No history for this item.</p>') +
         '</div>' +
         '<section class="section tight"><h2>Price transparency</h2>' +
           '<div class="kv" style="font-size:15px">' +
@@ -766,7 +817,7 @@ function itemPage(id) {
             '<span class="k">Local retail benchmark</span><span>' + fmt(it.market) + '</span>' +
             '<span class="k">You save vs retail</span><span class="saved">' + fmt(it.market - it.our) + ' (' + pct(saved) + ')</span>' +
           '</div>' +
-          '<p class="hint">Mandi rates move every morning. The app is a prototype with a fixed sample sheet; production would refresh this at 6 am from the store\'s buying log.</p>' +
+          '<p class="hint">Mandi rates move every morning. The store updates this sheet from its admin console; these are sample rates until the first live buying sheet.</p>' +
         '</section>' +
         (kits.length ? '<section class="section tight"><h2>Included in these kits</h2><div class="chips">' + kits.slice(0, 6).map(k => '<a class="chip" href="#/kit/' + k.id + '" style="text-decoration:none;display:inline-flex;align-items:center">' + esc(k.name) + '</a>').join('') + '</div></section>' : '') +
       '</div>' +
@@ -776,9 +827,10 @@ function itemPage(id) {
         '<p class="saved" style="margin:6px 0 2px">Save ' + fmt(it.market - it.our) + ' · ' + pct(saved) + ' less than retail</p>' +
         '<p class="hint">Retail benchmark ' + fmt(it.market) + '. Mandi ' + fmt(it.mandi) + '.</p>' +
         '<div style="display:grid;gap:8px;margin-top:12px">' +
-          '<button class="btn block" data-act="add-item" data-id="' + it.id + '">Add to cart</button>' +
+          addButton('item', it, 'btn block', 'Add to cart') +
           '<button class="btn ghost block" data-act="cmp" data-id="' + it.id + '" aria-pressed="' + inCmp + '">' + scaleIcon() + ' ' + (inCmp ? 'Remove from compare' : 'Add to compare') + '</button>' +
         '</div>' +
+        stockNote(it.stock) +
         '<p class="hint" style="margin-top:10px">Bulk packs for temples are on the same rate sheet — choose the temple-bulk category.</p>' +
       '</div></aside>' +
     '</div>';
@@ -801,7 +853,7 @@ function comparePage() {
       '<div class="row"><span>Local retail</span><span>' + fmt(it.market) + '</span></div>' +
       '<div class="row"><span>Saving</span><span class="saved">' + fmt(it.market - it.our) + ' · ' + pct(saved) + '</span></div>' +
       (best ? '<p class="hint" style="margin-top:8px"><b>Largest saving</b> in this comparison.</p>' : '<p class="hint" style="margin-top:8px">&nbsp;</p>') +
-      '<button class="btn small block" data-act="add-item" data-id="' + it.id + '">Add to cart</button>' +
+      addButton('item', it, 'btn small block', 'Add to cart') +
       '</article>';
   }).join('');
   return '<div class="page-head"><div><p class="crumbs"><a href="#/">Home</a> / Compare</p><h1>Compare</h1><p>' + items.length + ' of 4 items. Prices are sample rates.</p></div>' +
@@ -812,6 +864,16 @@ function comparePage() {
 
 function cartPage() {
   if (!state.cart.length) {
+    if (state.lastOrder) {
+      const lo = state.lastOrder;
+      return '<div class="page-head"><div><p class="crumbs"><a href="#/">Home</a> / Order</p><h1>Order placed</h1></div></div>' +
+        '<div class="empty"><h2>Order ' + esc(lo.number) + ' is saved</h2>' +
+        '<p class="muted">It is in the store order book with status <b>new</b>. We confirm the delivery slot on WhatsApp; nothing is charged online.</p>' +
+        '<p><span class="pill">Total ' + fmt(lo.total) + ' incl. delivery · ' + esc(lo.zone) + '</span></p>' +
+        '<div class="cta-row" style="justify-content:center">' +
+        '<a class="btn" href="https://wa.me/' + WA + '?text=' + encodeURIComponent('Hi PoojaSetu, I placed order ' + lo.number + ' for ' + fmt(lo.total) + '.\n\n' + lo.text) + '" target="_blank" rel="noopener">' + waIcon() + ' Send it on WhatsApp</a>' +
+        '<button class="btn ghost" data-act="new-order">Start a new order</button></div></div>';
+    }
     return '<div class="page-head"><div><p class="crumbs"><a href="#/">Home</a> / Cart</p><h1>Your cart</h1></div></div>' +
       '<div class="empty"><h2>Your cart is empty</h2><p class="muted">Start with a ritual kit or pick loose items from today\'s rate board.</p>' +
       '<div class="cta-row" style="justify-content:center"><a class="btn" href="#/rituals">Browse rituals</a><a class="btn ghost" href="#/items">Browse items</a></div></div>';
@@ -834,7 +896,7 @@ function cartPage() {
       '<button class="remove" data-act="remove" data-kind="kit" data-id="' + k.id + '">Remove</button></div></div>';
   }).join('');
   const p = state.profile;
-  return '<div class="page-head"><div><p class="crumbs"><a href="#/">Home</a> / Cart</p><h1>Your order</h1><p>Delivery is confirmed on WhatsApp; no payment is collected in this prototype.</p></div><span class="pill">' + t.count + ' item' + (t.count === 1 ? '' : 's') + '</span></div>' +
+  return '<div class="page-head"><div><p class="crumbs"><a href="#/">Home</a> / Cart</p><h1>Your order</h1><p>Placing the order saves it to the store order book; delivery is confirmed on WhatsApp and no payment is collected online.</p></div><span class="pill">' + t.count + ' item' + (t.count === 1 ? '' : 's') + '</span></div>' +
     '<div class="cart-layout">' +
       '<div><div class="print-head print-only"><h2>PoojaSetu — sample order</h2><p>Illustrative sample data. Not a tax invoice.</p></div>' +
         '<div id="cartLines">' + lines + '</div>' +
@@ -855,11 +917,12 @@ function cartPage() {
           '<div class="field"><label for="nt">Notes for the store</label><textarea id="nt" data-field="notes" placeholder="Muhurtham time, floor, priest\'s list…">' + esc(p.notes) + '</textarea></div>' +
           '<p class="err" id="formErr" role="alert" hidden></p>' +
           '<div style="display:grid;gap:8px">' +
-            '<button class="btn saffron block" type="submit">' + waIcon() + ' Send order on WhatsApp</button>' +
+            '<button class="btn saffron block" type="submit" id="placeBtn">' + 'Place order · ' + fmt(t.total) + '</button>' +
+            '<button class="btn ghost block" type="button" data-act="wa">' + waIcon() + ' Send on WhatsApp instead</button>' +
             '<button class="btn ghost block" type="button" data-act="copy">Copy order as text</button>' +
             '<button class="btn ghost block no-print" type="button" data-act="print">Print this order</button>' +
           '</div>' +
-          '<p class="receipt-note">Itemised mandi receipt is attached to the delivery. WhatsApp number is a placeholder in this prototype.</p>' +
+          '<p class="receipt-note">Itemised mandi receipt is attached to the delivery. Rates stay sample data until the store publishes live mandi rates.</p>' +
         '</form>' +
       '</aside>' +
     '</div>';
@@ -929,14 +992,16 @@ document.addEventListener('click', e => {
   if (!el) return;
   const act = el.dataset.act, id = el.dataset.id, kind = el.dataset.kind;
   if (act === 'add-item') {
-    addToCart('item', id); toast(byId.get(id).name + ' added to cart.');
+    if (addToCart('item', id)) toast(byId.get(id).name + ' added to cart.');
     if (location.hash === '#/cart') route(false);
   } else if (act === 'add-kit') {
-    addToCart('kit', id); toast(kitById.get(id).name + ' kit added to cart.');
+    if (addToCart('kit', id)) toast(kitById.get(id).name + ' kit added to cart.');
     if (location.hash === '#/cart') route(false);
   } else if (act === 'inc') { changeQty(kind, id, 1); route(false); }
   else if (act === 'dec') { changeQty(kind, id, -1); route(false); }
   else if (act === 'remove') { changeQty(kind, id, -999); toast('Removed from cart.'); route(false); }
+  else if (act === 'new-order') { state.lastOrder = null; route(false); }
+  else if (act === 'wa') { sendWhatsApp(); }
   else if (act === 'cmp') {
     if (toggleCompare(id)) { route(false); toast(state.compare.includes(id) ? 'Added to compare.' : 'Removed from compare.'); }
   } else if (act === 'cmp-clear') { state.compare = []; save(KEY.cmp, state.compare); updateChrome(); route(false); }
@@ -964,9 +1029,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'sort') { state.sort = e.target.value; refreshItems(); }
 });
 
-document.addEventListener('submit', e => {
-  if (e.target.id !== 'checkout') return;
-  e.preventDefault();
+function validateOrder() {
   const p = state.profile;
   const err = $('#formErr');
   const problems = [];
@@ -978,12 +1041,56 @@ document.addEventListener('submit', e => {
     if (err) { err.hidden = false; err.textContent = 'Please add ' + problems.join(', ') + '.'; }
     const first = !/^560\d{3}$/.test(p.pincode || '') ? $('#pin') : ((p.phone || '').replace(/\D/g, '').length !== 10 ? $('#ph') : ((p.name || '').trim().length < 2 ? $('#nm') : null));
     if (first) first.focus();
-    return;
+    return false;
   }
   if (err) err.hidden = true;
+  return true;
+}
+
+function sendWhatsApp() {
+  if (!state.cart.length) return;
   const url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(orderText());
   window.open(url, '_blank', 'noopener');
   toast('Opening WhatsApp with your itemised order…');
+}
+
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'checkout') return;
+  e.preventDefault();
+  if (!validateOrder()) return;
+  if (!LIVE) { sendWhatsApp(); return; }
+
+  const p = state.profile;
+  const btn = $('#placeBtn');
+  const label = btn ? btn.textContent : 'Place order';
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving order…'; }
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: p.name, phone: p.phone, pincode: p.pincode, date: p.date, notes: p.notes,
+        items: state.cart.map(x => ({ kind: x.kind, id: x.id, qty: x.qty }))
+      })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.error || 'Could not save the order.');
+    state.lastOrder = {
+      number: out.order.number, total: out.order.total,
+      zone: out.order.zone.name + ' (zone ' + out.order.zone.code + ')',
+      text: orderText()
+    };
+    state.cart = [];
+    save(KEY.cart, state.cart);
+    updateChrome();
+    route(false);
+    window.scrollTo(0, 0);
+  } catch (ex) {
+    const err = $('#formErr');
+    if (err) { err.hidden = false; err.textContent = ex.message + ' You can still send it on WhatsApp.'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+  }
 });
 
 function updateTotals() {
@@ -994,12 +1101,28 @@ function updateTotals() {
   set('sumSave', fmt(t.savings));
   set('sumFee', t.sub ? (t.z.fee ? fmt(t.z.fee) : 'TBC') : '—');
   set('sumTotal', fmt(t.total));
+  const btn = $('#placeBtn'); if (btn) btn.textContent = 'Place order · ' + fmt(t.total);
   const zc = $('#zoneCode'); if (zc) zc.textContent = t.z.code === '—' ? '' : '· zone ' + t.z.code;
   const zl = $('#zoneLine'); if (zl) zl.textContent = t.z.name + ' — ' + t.z.note;
 }
 
 window.addEventListener('hashchange', () => route());
-route();
+
+async function boot() {
+  try {
+    const res = await fetch('/api/catalogue', { cache: 'no-store' });
+    if (res.ok) {
+      adoptCatalogue(await res.json());
+      LIVE = true;
+      state.cart = state.cart.filter(e => e && e.kind && e.id && e.qty > 0 && (e.kind === 'item' ? byId.has(e.id) : kitById.has(e.id)));
+      state.compare = state.compare.filter(id => byId.has(id)).slice(0, 4);
+      save(KEY.cart, state.cart); save(KEY.cmp, state.compare);
+      updateChrome();
+    }
+  } catch (e) { /* opened from file:// or the server is offline: use the embedded sample */ }
+  route();
+}
+boot();
 </script>
 </body>
 </html>

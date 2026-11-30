@@ -2,11 +2,14 @@
 # ============================================================================
 # Runs ON the server, pushed by publish.sh. Do not run locally.
 #
-# A static release: unpack the site under releases/<TS>, flip `current`, reload
-# pm2, health-check, then repoint the existing Caddy site block from the old
-# grocery port to this app's port. Two files must be edited for the route to
-# survive a container recreate: the live /etc/caddy/Caddyfile AND the heredoc
-# in the compose file that regenerates it. Caddy is reloaded, never restarted.
+# A release installs the site under releases/<TS>/site and flips `current`.
+# server.cjs runs from $APP_ROOT with its SQLite database and secrets in
+# $APP_ROOT/data, which survives releases (never delete or overwrite it).
+# Then reload pm2, health-check the app AND its database, and repoint the
+# existing Caddy site block from the old grocery port to this app's port.
+# Two files must be edited for the route to survive a container recreate: the
+# live /etc/caddy/Caddyfile AND the heredoc in the compose file that
+# regenerates it. Caddy is reloaded, never restarted.
 #
 # The grocery process and its hourly backup cron are removed only after this
 # site answers. /root/grocery itself is left on disk untouched.
@@ -43,8 +46,12 @@ echo "--- unpack"
 mkdir -p "$REL/site"
 tar -xzf "$SITE_TARBALL" -C "$REL/site" --strip-components=1
 
+# Persistent state: SQLite database + secrets.env. Created once, never shipped.
+mkdir -p "$APP_ROOT/data"
+chmod 700 "$APP_ROOT/data"
+
 # server.cjs and the pm2 config live outside releases so every release is
-# served by the same tiny process.
+# served by the same process.
 install -m 0644 "$APP_ROOT/incoming/server.cjs" "$APP_ROOT/server.cjs"
 install -m 0644 "$ECOSYSTEM_SRC" "$APP_ROOT/ecosystem.config.cjs"
 
@@ -71,11 +78,24 @@ healthy() {
   return 1
 }
 
+db_ok() {
+  local i out
+  for i in $(seq 1 10); do
+    out="$(curl -s --max-time 4 "http://$APP_BIND_HOST:$APP_PORT/healthz" || true)"
+    case "$out" in
+      *'"db":true'*) echo "--- database OK: $out"; return 0;;
+    esac
+    sleep 2
+  done
+  echo "--- database FAILED (last: ${out:-no answer})"
+  return 1
+}
+
 echo "--- start/reload pm2 $APP_NAME"
 start_or_reload
 
-if ! healthy; then
-  echo "!!! new site is not serving"
+if ! healthy || ! db_ok; then
+  echo "!!! new release is not serving with a working database"
   if [ -n "$PREV" ] && [ -d "$PREV" ]; then
     ln -sfn "$PREV" "$CURRENT"
     start_or_reload
@@ -83,6 +103,7 @@ if ! healthy; then
   fi
   exit 1
 fi
+echo "--- data dir: $(ls -1 "$APP_ROOT/data" 2>/dev/null | tr '\n' ' ')"
 
 # ---------------------------------------------------------------------------
 # Repoint the domain's Caddy block: OLD_APP_PORT -> APP_PORT. Idempotent.
@@ -102,13 +123,29 @@ python3 - "$WORK/live" "$DOMAIN" "$OLD_APP_PORT" "$APP_PORT" <<'PY'
 import sys
 path, domain, old, new = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 text = open(path, encoding="utf-8").read()
-if f"host.docker.internal:{new}" in text and f"host.docker.internal:{old}" not in text:
-    print("--- live Caddyfile already points at", new)
-    sys.exit(0)
-if f"host.docker.internal:{old}" not in text:
-    sys.exit(f"no live route for port {old} to replace — not guessing")
-open(path, "w", encoding="utf-8").write(text.replace(f"host.docker.internal:{old}", f"host.docker.internal:{new}"))
-print("--- live Caddyfile repointed")
+lines = text.splitlines(keepends=True)
+done = found_new = False
+depth = 0
+for i, line in enumerate(lines):
+    if not done and depth == 0 and domain in line and "{" in line and "reverse_proxy" not in line:
+        depth = line.count("{") - line.count("}")
+        continue
+    if depth > 0:
+        if f"host.docker.internal:{old}" in line:
+            lines[i] = line.replace(f"host.docker.internal:{old}", f"host.docker.internal:{new}")
+            done = True
+        elif f"host.docker.internal:{new}" in line:
+            found_new = True
+        depth += line.count("{") - line.count("}")
+        if depth <= 0:
+            break
+if not done:
+    if found_new:
+        print("--- live Caddyfile already points at", new)
+        sys.exit(0)
+    sys.exit(f"no route for {domain} on port {old} to replace — not guessing")
+open(path, "w", encoding="utf-8").write("".join(lines))
+print("--- live Caddyfile repointed", domain, "->", new)
 PY
 
 if ! docker exec "$CADDY_CONTAINER" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
@@ -125,15 +162,33 @@ fi
 # compose heredoc: without this the route reverts on the next container recreate
 if [ -f "$CADDY_COMPOSE" ]; then
   cp "$CADDY_COMPOSE" "$WORK/compose.bak"
-  python3 - "$CADDY_COMPOSE" "$OLD_APP_PORT" "$APP_PORT" <<'PY'
+  python3 - "$CADDY_COMPOSE" "$DOMAIN" "$OLD_APP_PORT" "$APP_PORT" <<'PY'
 import sys
-path, old, new = sys.argv[1], sys.argv[2], sys.argv[3]
+path, domain, old, new = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 text = open(path, encoding="utf-8").read()
-if f"host.docker.internal:{new}" in text and f"host.docker.internal:{old}" not in text:
+lines = text.splitlines(keepends=True)
+done = found_new = False
+depth = 0
+for i, line in enumerate(lines):
+    if not done and depth == 0 and domain in line and "{" in line and "reverse_proxy" not in line:
+        depth = line.count("{") - line.count("}")
+        continue
+    if depth > 0:
+        if f"host.docker.internal:{old}" in line:
+            lines[i] = line.replace(f"host.docker.internal:{old}", f"host.docker.internal:{new}")
+            done = True
+        elif f"host.docker.internal:{new}" in line:
+            found_new = True
+        depth += line.count("{") - line.count("}")
+        if depth <= 0:
+            break
+if done:
+    open(path, "w", encoding="utf-8").write("".join(lines))
+    print("--- compose heredoc repointed", domain, "->", new)
+elif found_new:
     print("--- compose heredoc already points at", new)
 else:
-    open(path, "w", encoding="utf-8").write(text.replace(f"host.docker.internal:{old}", f"host.docker.internal:{new}"))
-    print("--- compose heredoc repointed")
+    sys.exit(f"no {domain} route on port {old} in the compose heredoc — not guessing")
 PY
   if ! docker compose -f "$CADDY_COMPOSE" config >/dev/null 2>&1; then
     cp "$WORK/compose.bak" "$CADDY_COMPOSE"
