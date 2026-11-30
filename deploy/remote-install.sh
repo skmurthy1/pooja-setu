@@ -109,6 +109,21 @@ fi
 echo "--- data dir: $(ls -1 "$APP_ROOT/data" 2>/dev/null | tr '\n' ' ')"
 
 # ---------------------------------------------------------------------------
+# Hourly database backup: VACUUM INTO, integrity check, gzip, 7-day retention.
+# Installed outside releases so every release uses the same copy.
+# ---------------------------------------------------------------------------
+echo "--- backup: hourly VACUUM INTO, 7-day retention"
+install -m 0755 "$APP_ROOT/incoming/backup.sh" "/usr/local/bin/$APP_NAME-backup.sh"
+CRON_LINE="35 * * * * APP_ROOT=$APP_ROOT /usr/local/bin/$APP_NAME-backup.sh >> $APP_ROOT/logs/backup.log 2>&1"
+{ crontab -l 2>/dev/null | grep -Fv "$APP_NAME-backup.sh" || true; echo "$CRON_LINE"; } | crontab -
+echo "--- backup cron: $CRON_LINE"
+if APP_ROOT="$APP_ROOT" "/usr/local/bin/$APP_NAME-backup.sh" >> "$APP_ROOT/logs/backup.log" 2>&1; then
+  echo "--- first backup OK: $(tail -1 "$APP_ROOT/logs/backup.log")"
+else
+  echo "!!! backup script failed — see $APP_ROOT/logs/backup.log" >&2
+fi
+
+# ---------------------------------------------------------------------------
 # Repoint the domain's Caddy block: OLD_APP_PORT -> APP_PORT. Idempotent.
 # ---------------------------------------------------------------------------
 echo "--- caddy: $DOMAIN -> host.docker.internal:$APP_PORT"

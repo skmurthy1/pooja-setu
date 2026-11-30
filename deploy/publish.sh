@@ -45,6 +45,8 @@ case "$MODE" in
              echo '--- database ---'; curl -s --max-time 5 http://$APP_BIND_HOST:$APP_PORT/healthz || echo 'no answer';
              echo; echo '--- admin ---'; curl -s -o /dev/null -w 'HTTP %{http_code}\n' --max-time 5 http://$APP_BIND_HOST:$APP_PORT/admin;
              echo '--- data dir ---'; ls -la $APP_ROOT/data 2>/dev/null || echo 'no data dir';
+             echo '--- backups ---'; ls -1t $APP_ROOT/backups 2>/dev/null | head -5 || echo 'none'; echo -n 'latest: '; cat $APP_ROOT/backups/latest.txt 2>/dev/null || echo none;
+             echo '--- backup cron ---'; crontab -l 2>/dev/null | grep -F '$APP_NAME-backup.sh' || echo 'NO CRON LINE';
              echo '--- caddy route port ---'; docker exec $CADDY_CONTAINER grep -A2 'host.docker.internal' /etc/caddy/Caddyfile | grep -E 'nexorasoftwares.store|host.docker.internal' | head -6;
              echo '--- host caddyfile ---'; ls -l $CADDY_FILE 2>/dev/null || echo 'no host file';
              echo '--- revisions ---'; curl -s --max-time 5 http://$APP_BIND_HOST:$APP_PORT/api/rev || echo 'no answer';
@@ -60,6 +62,7 @@ esac
 
 [ -f "$ROOT/app/index.html" ] || { echo "!!! app/index.html missing — run node tools/build-app.cjs" >&2; exit 1; }
 [ -f "$ROOT/app/admin.html" ] || { echo "!!! app/admin.html missing" >&2; exit 1; }
+[ -f "$HERE/backup.sh" ] || { echo "!!! deploy/backup.sh missing" >&2; exit 1; }
 [ -f "$ROOT/docs/business-blueprint.docx" ] || { echo "!!! docs/business-blueprint.docx missing" >&2; exit 1; }
 [ -f "$ROOT/finance/pooja-financial-model.xlsx" ] || { echo "!!! finance/pooja-financial-model.xlsx missing" >&2; exit 1; }
 
@@ -79,7 +82,7 @@ echo "    $(du -h "$STAGE/pooja-$TS.tgz" | cut -f1) site"
 
 echo "==> uploading"
 ssh_run "mkdir -p '$APP_ROOT/incoming'"
-scp_to -q "$STAGE/pooja-$TS.tgz" "$HERE/server.cjs" "$HERE/ecosystem.config.cjs" "$SSH_TARGET:$APP_ROOT/incoming/"
+scp_to -q "$STAGE/pooja-$TS.tgz" "$HERE/server.cjs" "$HERE/ecosystem.config.cjs" "$HERE/backup.sh" "$SSH_TARGET:$APP_ROOT/incoming/"
 ssh_run "cp '$APP_ROOT/incoming/ecosystem.config.cjs' '$APP_ROOT/incoming/ecosystem-$TS.cjs'"
 
 echo "==> installing release and repointing $DOMAIN"

@@ -19,7 +19,8 @@ A launch package for a Bengaluru/Karnataka pooja-samagri supply business: a writ
 | `app/data/price-history.json` | Deterministic 7-day sample price series used by the sparklines and the offline demo. | Any text editor. |
 | `app/src/template.html` | App template with a `/*__DATA__*/ null` token. The build script replaces the token with the JSON payload; when the app is served by `server.cjs`, `/api/catalogue` overrides that payload at boot. | Code editor. |
 | `deploy/server.cjs` | Dependency-free Node server: static files, `GET /api/catalogue`, `GET /api/rev`, `POST /api/orders`, the `/api/admin/*` API, scrypt password hashing, signed session cookie, and SQLite via built-in `node:sqlite` (WAL, foreign keys). | `node deploy/server.cjs` with `SITE_ROOT`, `DATA_DIR`, `PORT`. |
-| `deploy/publish.sh` | Builds the app, ships a release to the VPS, reloads pm2, health-checks the site **and the database**, and repoints Caddy. `--status` reports state without changing anything. | `./deploy/publish.sh` (Git Bash). |
+| `deploy/publish.sh` | Builds the app, ships a release to the VPS, reloads pm2, health-checks the site **and the database**, installs the hourly backup, and repoints Caddy. `--status` reports state without changing anything. | `./deploy/publish.sh` (Git Bash). |
+| `deploy/backup.sh` | Installed as `/usr/local/bin/pooja-backup.sh`: hourly `VACUUM INTO` snapshot, `PRAGMA integrity_check`, gzip, 7-day retention, newest-copy pointer. | Automatic via cron; run by hand with `APP_ROOT=/root/pooja /usr/local/bin/pooja-backup.sh`. |
 | `tools/build-data.cjs` | Regenerates the deterministic sample catalogue and price history. Overwrites `app/data/*.json`. | `node tools/build-data.cjs` |
 | `tools/build-app.cjs` | Inlines `app/data/*.json` into `app/src/template.html` and writes `app/index.html`; validates that the generated script parses and that there are no external asset references. | `node tools/build-app.cjs` |
 
@@ -93,7 +94,7 @@ SQLite tables: `items` (price, stock, active), `kits`, `kit_lines` (bill of mate
 - Retail benchmarks are published online kit prices retrieved on 24 November 2026, not like-for-like bills of materials. Savings percentages compare our price with a comparable published kit and are labelled that way in the app and blueprint.
 - Wholesale prices are indicative market listings, not negotiated supplier quotes. Temple B2B volumes, fresh-flower wastage, muhurtham delivery reliability and repeat rates are all unvalidated.
 - The workbook is a planning model, not accounting software. Tax, GST treatment and licensing must be confirmed with a practising CA before launch.
-- The store does not take online payment, send automated notifications, or manage delivery routes. The admin console is a single shared login, not per-staff accounts. Scheduled database backups are not set up yet.
+- The store does not take online payment, send automated notifications, or manage delivery routes. The admin console is a single shared login, not per-staff accounts. Backups run hourly on the server but stay on the same disk until an off-box copy is configured (see Backups).
 - Orders placed by the public are real rows in the store database with status `new`; there is no spam or abuse protection beyond basic field validation.
 
 ## Where the evidence comes from
@@ -103,3 +104,30 @@ The blueprint's sources appendix lists each source with its URL, retrieval date 
 ## Publishing
 
 The live site is a Node release under pm2 (`pooja`) on a private bridge port, with Caddy terminating HTTPS. `deploy/publish.sh` rebuilds the app, ships `deploy/server.cjs` plus a new release, reloads pm2, checks `/` **and** `/healthz` (database reachable), and rolls back if either fails. Persistent state lives in `/root/pooja/data` (`pooja.db`, `secrets.env`) outside the release folders, so deploys do not touch prices, stock or orders. `deploy/publish.sh --status` reports state without changing anything.
+
+## Backups
+
+`deploy/backup.sh` is installed to `/usr/local/bin/pooja-backup.sh` and runs hourly at minute 35, alongside the other apps on the box. It uses SQLite's `VACUUM INTO`, so the copy is consistent while the shop is serving and includes committed WAL data; it then runs `PRAGMA integrity_check`, gzips the copy into `/root/pooja/backups/pooja-<UTC stamp>.db.gz` with mode 600, deletes copies older than 7 days, and writes the newest good path to `backups/latest.txt`. The database includes items, kits, prices, stock, orders and admin accounts; `data/secrets.env` stays in the data directory and survives a restore.
+
+Check it without changing anything:
+
+```bash
+./deploy/publish.sh --status
+ssh root@189.72.183.121 'tail -3 /root/pooja/logs/backup.log; cat /root/pooja/backups/latest.txt'
+```
+
+A restore is deliberately manual because it replaces live orders:
+
+```bash
+ssh root@189.72.183.121
+pm2 stop pooja
+gunzip -c "$(cat /root/pooja/backups/latest.txt)" > /tmp/pooja-restore.db
+sqlite3 /tmp/pooja-restore.db 'PRAGMA integrity_check;'        # must print ok
+mv /root/pooja/data/pooja.db /root/pooja/data/pooja.db.before-restore
+rm -f /root/pooja/data/pooja.db-wal /root/pooja/data/pooja.db-shm
+install -m 600 /tmp/pooja-restore.db /root/pooja/data/pooja.db
+pm2 start pooja
+curl -s http://172.17.0.1:3200/healthz                       # {"ok":true,"db":true,...}
+```
+
+The copies sit on the same disk as the database, so they protect against a bad edit or a corrupted file, not against losing the server. Copy `latest.txt` (or the whole `backups` folder) to another machine periodically; that off-box step is the owner's call.
