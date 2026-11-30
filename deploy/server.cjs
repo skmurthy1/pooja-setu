@@ -289,6 +289,7 @@ function catalogue() {
   const updated = db.prepare("SELECT value FROM settings WHERE key='catalogue_updated'").get();
   return {
     meta: Object.assign({}, META, { kitCount: kits.length, itemCount: items.length, updatedAt: updated ? updated.value : null }),
+    rev: revisions().catalogue,
     categories: CATS, groups: GROUPS, surge: SURGE, items, kits, history: hist,
     whatsapp: secrets.WHATSAPP || '919876543210'
   };
@@ -348,28 +349,36 @@ function createOrder(input, ip) {
     }
   }
 
-  const short = [];
-  for (const [id, qty] of need) {
-    const row = itemStockRow(id);
-    if (row && row.stock !== null && row.stock !== undefined && row.stock < qty) {
-      short.push({ id, name: row.name, available: row.stock, wanted: qty });
-    }
-  }
-  if (short.length) return { error: 'Not enough stock for ' + short.map((s) => s.name).join(', ') + '.', stock: short };
-
   const fee = zone.fee;
   const total = subtotal + fee;
   const now = new Date();
   const created = now.toISOString();
-  db.exec('BEGIN');
+  // Stock is re-checked and decremented inside the write transaction: two phones
+  // ordering the last unit at the same time cannot both succeed.
+  db.exec('BEGIN IMMEDIATE');
   try {
+    const short = [];
+    for (const [id, qty] of need) {
+      const row = itemStockRow(id);
+      if (row && row.stock !== null && row.stock !== undefined && row.stock < qty) {
+        short.push({ id, name: row.name, available: row.stock, wanted: qty });
+      }
+    }
+    if (short.length) {
+      db.exec('ROLLBACK');
+      return { error: 'Not enough stock for ' + short.map((s) => s.name).join(', ') + '.', stock: short };
+    }
+
     const info = db.prepare(`INSERT INTO orders (created_at,name,phone,pincode,zone_code,zone_name,delivery_date,note,subtotal,retail,savings,fee,total,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'new')`)
       .run(created, name, phone, pincode, zone.code, zone.name, deliveryDate, note, subtotal, retail, Math.max(0, retail - subtotal), fee, total);
     const orderId = Number(info.lastInsertRowid);
     const insLine = db.prepare('INSERT INTO order_lines (order_id,kind,ref_id,name,qty,unit_price,line_total) VALUES (?,?,?,?,?,?,?)');
     for (const l of lines) insLine.run(orderId, l.kind, l.id, l.name, l.qty, l.unit_price, l.line_total);
-    const dec = db.prepare('UPDATE items SET stock = stock - ? WHERE id=? AND stock IS NOT NULL');
-    for (const [id, qty] of need) dec.run(qty, id);
+    const dec = db.prepare('UPDATE items SET stock = stock - ? WHERE id=? AND stock IS NOT NULL AND stock >= ?');
+    let stockMoved = 0;
+    for (const [id, qty] of need) stockMoved += Number(dec.run(qty, id, qty).changes) || 0;
+    if (stockMoved) touchCatalogue();
+    touchOrders();
     db.exec('COMMIT');
     const stamp = created.slice(0, 10).replace(/-/g, '');
     return { ok: true, order: { id: orderId, number: `PS-${stamp}-${String(orderId).padStart(4, '0')}`, total, zone } };
@@ -398,8 +407,22 @@ function adminItems() {
 function adminKits() {
   return db.prepare('SELECT id,name,grp AS "group",price,cost,benchmark,active FROM kits ORDER BY sort').all();
 }
-function touchCatalogue() {
-  db.prepare("INSERT INTO settings (key,value) VALUES ('catalogue_updated',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(new Date().toISOString());
+function touch(key) {
+  // Millisecond timestamp plus random suffix: two saves in the same
+  // millisecond must still produce different revisions for polling clients.
+  const value = new Date().toISOString() + '-' + crypto.randomBytes(3).toString('hex');
+  db.prepare('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, value);
+  return value;
+}
+function touchCatalogue() { return touch('catalogue_updated'); }
+function touchOrders() { return touch('orders_updated'); }
+function revisions() {
+  const out = { catalogue: 'seed', orders: 'seed' };
+  for (const row of db.prepare("SELECT key,value FROM settings WHERE key IN ('catalogue_updated','orders_updated')").all()) {
+    if (row.key === 'catalogue_updated') out.catalogue = row.value;
+    else out.orders = row.value;
+  }
+  return out;
 }
 
 /* ------------------------------ static ----------------------------- */
@@ -439,6 +462,7 @@ async function handle(req, res) {
   }
 
   if (p === '/api/catalogue' && req.method === 'GET') return json(res, 200, catalogue());
+  if (p === '/api/rev' && req.method === 'GET') return json(res, 200, revisions());
 
   if (p === '/api/orders' && req.method === 'POST') {
     let body;
@@ -485,6 +509,7 @@ async function handle(req, res) {
       const status = String(body?.status || '');
       if (!['new', 'confirmed', 'packed', 'delivered', 'cancelled'].includes(status)) return json(res, 400, { error: 'bad status' });
       db.prepare('UPDATE orders SET status=? WHERE id=?').run(status, Number(om[1]));
+      touchOrders();
       return json(res, 200, { ok: true });
     }
     if (p === '/api/admin/items' && req.method === 'GET') return json(res, 200, { items: adminItems() });

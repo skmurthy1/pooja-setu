@@ -324,6 +324,7 @@ footer b{color:var(--maroon)}
    source of truth and replaces this copy at boot. */
 let DATA = /*__DATA__*/ null;
 let ITEMS, KITS, HIST, CATS, META, GROUPS, byId, kitById, WA, LIVE = false;
+let SERVER_REV = null;   // catalogue revision last seen from the store server
 
 function adoptCatalogue(doc) {
   DATA = doc;
@@ -1108,12 +1109,57 @@ function updateTotals() {
 
 window.addEventListener('hashchange', () => route());
 
+/* ---------- live sync ----------
+   The server owns one database. Every 25 s (and whenever the tab becomes
+   visible) this page asks /api/rev for the catalogue revision; if another
+   device changed prices or stock it adopts the new catalogue and re-renders.
+   Typing in a field postpones the refresh so the form is never yanked away. */
+function typingNow() {
+  const a = document.activeElement;
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+function reconcileLocal() {
+  const sig = () => state.cart.map(e => e.kind + ':' + e.id + ':' + e.qty).join('|');
+  const before = sig();
+  state.cart = state.cart.filter(e => e && e.qty > 0 && (e.kind === 'item' ? byId.has(e.id) : kitById.has(e.id)));
+  for (const e of state.cart) {
+    const cap = limitFor(e.kind, e.id);
+    e.qty = cap <= 0 ? 0 : Math.min(e.qty, cap);
+  }
+  state.cart = state.cart.filter(e => e.qty > 0);
+  state.compare = state.compare.filter(id => byId.has(id)).slice(0, 4);
+  save(KEY.cart, state.cart); save(KEY.cmp, state.compare);
+  updateChrome();
+  return before !== sig();
+}
+async function syncCatalogue() {
+  if (!LIVE || document.visibilityState === 'hidden') return;
+  try {
+    const r = await fetch('/api/rev', { cache: 'no-store' });
+    if (!r.ok) return;
+    const rev = await r.json();
+    if (SERVER_REV === null) { SERVER_REV = rev.catalogue; return; }
+    if (rev.catalogue === SERVER_REV || typingNow()) return;
+    const res = await fetch('/api/catalogue', { cache: 'no-store' });
+    if (!res.ok) return;
+    adoptCatalogue(await res.json());
+    SERVER_REV = rev.catalogue;
+    const adjusted = reconcileLocal();
+    route(false);
+    toast(adjusted ? 'Stock changed — your cart was adjusted.' : 'Prices and stock updated.');
+  } catch (e) { /* offline: keep the last known catalogue */ }
+}
+setInterval(syncCatalogue, 25000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncCatalogue(); });
+
 async function boot() {
   try {
     const res = await fetch('/api/catalogue', { cache: 'no-store' });
     if (res.ok) {
-      adoptCatalogue(await res.json());
+      const doc = await res.json();
+      adoptCatalogue(doc);
       LIVE = true;
+      SERVER_REV = doc.rev || null;
       state.cart = state.cart.filter(e => e && e.kind && e.id && e.qty > 0 && (e.kind === 'item' ? byId.has(e.id) : kitById.has(e.id)));
       state.compare = state.compare.filter(id => byId.has(id)).slice(0, 4);
       save(KEY.cart, state.cart); save(KEY.cmp, state.compare);

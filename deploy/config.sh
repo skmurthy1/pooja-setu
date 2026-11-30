@@ -21,11 +21,19 @@ APP_BIND_HOST="${APP_BIND_HOST:-172.17.0.1}"
 
 DOMAIN="${DOMAIN:-nexorasoftwares.store}"
 
-# The app being replaced: its pm2 process, port, hourly cron and site route.
+# The app PoojaSetu replaced on nexorasoftwares.store. The grocery prototype
+# still serves nexorasoftwares.shop from port 3100 and owns a live database, so
+# it is NOT retired by this project's deploys. Set RETIRE_OLD_APP=1 only if the
+# owner has explicitly decided to stop that app for good.
 OLD_APP_NAME="${OLD_APP_NAME:-grocery}"
 OLD_APP_PORT="${OLD_APP_PORT:-3100}"
+RETIRE_OLD_APP="${RETIRE_OLD_APP:-0}"
 
 KEEP_RELEASES="${KEEP_RELEASES:-3}"
 
 CADDY_CONTAINER="${CADDY_CONTAINER:-secure-wordpress-nexorabooks-route-caddy-1}"
 CADDY_COMPOSE="${CADDY_COMPOSE:-/docker/secure-wordpress-nexorabooks-route/docker-compose.yml}"
+# Current compose mounts this file read-only into the container; editing it on
+# the host is what survives a container recreate. Older compose files embedded
+# a heredoc instead — remote-install.sh still handles that if it finds one.
+CADDY_FILE="${CADDY_FILE:-/docker/secure-wordpress-nexorabooks-route/Caddyfile}"

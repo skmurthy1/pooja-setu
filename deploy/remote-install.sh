@@ -11,8 +11,9 @@
 # live /etc/caddy/Caddyfile AND the heredoc in the compose file that
 # regenerates it. Caddy is reloaded, never restarted.
 #
-# The grocery process and its hourly backup cron are removed only after this
-# site answers. /root/grocery itself is left on disk untouched.
+# The grocery prototype is still a live service on port 3100 (it serves
+# nexorasoftwares.shop and has its own database), so this deploy leaves its pm2
+# process and backup cron alone unless RETIRE_OLD_APP=1 is set explicitly.
 # ============================================================================
 set -euo pipefail
 
@@ -23,9 +24,11 @@ APP_BIND_HOST="${APP_BIND_HOST:-172.17.0.1}"
 DOMAIN="${DOMAIN:-nexorasoftwares.store}"
 OLD_APP_NAME="${OLD_APP_NAME:-grocery}"
 OLD_APP_PORT="${OLD_APP_PORT:-3100}"
+RETIRE_OLD_APP="${RETIRE_OLD_APP:-0}"
 KEEP_RELEASES="${KEEP_RELEASES:-3}"
 CADDY_CONTAINER="${CADDY_CONTAINER:-secure-wordpress-nexorabooks-route-caddy-1}"
 CADDY_COMPOSE="${CADDY_COMPOSE:-/docker/secure-wordpress-nexorabooks-route/docker-compose.yml}"
+CADDY_FILE="${CADDY_FILE:-/docker/secure-wordpress-nexorabooks-route/Caddyfile}"
 
 SITE_TARBALL="${1:?usage: remote-install.sh <site tarball> <ecosystem file>}"
 ECOSYSTEM_SRC="${2:?usage: remote-install.sh <site tarball> <ecosystem file>}"
@@ -116,7 +119,18 @@ docker ps --format '{{.Names}}' | grep -qx "$CADDY_CONTAINER" || {
   echo "!!! $CADDY_CONTAINER is not running — the site is up on the bridge but not reachable" >&2
   exit 1
 }
-docker exec "$CADDY_CONTAINER" cat /etc/caddy/Caddyfile > "$WORK/live"
+# Current compose mounts a host Caddyfile read-only; older compose files
+# embedded a heredoc that regenerates /etc/caddy/Caddyfile. Edit whichever is
+# authoritative so the route also survives a container recreate.
+if [ -f "$CADDY_FILE" ]; then
+  CADDY_MODE=host
+  cp "$CADDY_FILE" "$WORK/live"
+  echo "--- using host Caddyfile $CADDY_FILE"
+else
+  CADDY_MODE=container
+  docker exec "$CADDY_CONTAINER" cat /etc/caddy/Caddyfile > "$WORK/live"
+  echo "--- using Caddyfile inside $CADDY_CONTAINER"
+fi
 cp "$WORK/live" "$WORK/live.bak"
 
 python3 - "$WORK/live" "$DOMAIN" "$OLD_APP_PORT" "$APP_PORT" <<'PY'
@@ -148,19 +162,27 @@ open(path, "w", encoding="utf-8").write("".join(lines))
 print("--- live Caddyfile repointed", domain, "->", new)
 PY
 
-if ! docker exec "$CADDY_CONTAINER" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
-  docker cp "$WORK/live.bak" "$CADDY_CONTAINER:/etc/caddy/Caddyfile"
-  echo "!!! validation failed — restored the previous Caddyfile" >&2
-  exit 1
-fi
-
-if ! grep -q "host.docker.internal:$APP_PORT" "$WORK/live.bak"; then
-  docker cp "$WORK/live" "$CADDY_CONTAINER:/etc/caddy/Caddyfile"
+if ! cmp -s "$WORK/live" "$WORK/live.bak"; then
+  if ! docker cp "$WORK/live" "$CADDY_CONTAINER:/tmp/Caddyfile.check" >/dev/null 2>&1 \
+     || ! docker exec "$CADDY_CONTAINER" caddy validate --config /tmp/Caddyfile.check --adapter caddyfile >/dev/null 2>&1; then
+    docker exec "$CADDY_CONTAINER" rm -f /tmp/Caddyfile.check >/dev/null 2>&1 || true
+    echo "!!! Caddy validation failed — the live Caddyfile was left untouched" >&2
+    exit 1
+  fi
+  docker exec "$CADDY_CONTAINER" rm -f /tmp/Caddyfile.check >/dev/null 2>&1 || true
+  if [ "$CADDY_MODE" = "host" ]; then
+    cp "$WORK/live" "$CADDY_FILE"
+    chmod 644 "$CADDY_FILE"
+  else
+    docker cp "$WORK/live" "$CADDY_CONTAINER:/etc/caddy/Caddyfile"
+  fi
   docker exec "$CADDY_CONTAINER" caddy reload --config /etc/caddy/Caddyfile
+  echo "--- Caddy reloaded"
 fi
 
-# compose heredoc: without this the route reverts on the next container recreate
-if [ -f "$CADDY_COMPOSE" ]; then
+# Older compose files regenerate the Caddyfile from a heredoc; current ones
+# mount CADDY_FILE and need no second edit.
+if [ -f "$CADDY_COMPOSE" ] && grep -qF "$DOMAIN" "$CADDY_COMPOSE"; then
   cp "$CADDY_COMPOSE" "$WORK/compose.bak"
   python3 - "$CADDY_COMPOSE" "$DOMAIN" "$OLD_APP_PORT" "$APP_PORT" <<'PY'
 import sys
@@ -195,19 +217,25 @@ PY
     echo "!!! compose file did not validate — restored it" >&2
     exit 1
   fi
+else
+  echo "--- compose has no $DOMAIN heredoc (it mounts $CADDY_FILE) — nothing else to update"
 fi
 
 # ---------------------------------------------------------------------------
 # Retire the replaced app only now that the domain answers from this release.
 # ---------------------------------------------------------------------------
-if pm2 describe "$OLD_APP_NAME" >/dev/null 2>&1; then
-  echo "--- stopping replaced app: pm2 $OLD_APP_NAME (files kept in its own root)"
-  pm2 delete "$OLD_APP_NAME" >/dev/null
-  pm2 save >/dev/null
-fi
-if crontab -l 2>/dev/null | grep -qF "$OLD_APP_NAME-backup.sh"; then
-  { crontab -l 2>/dev/null | grep -Fv "$OLD_APP_NAME-backup.sh" || true; } | crontab -
-  echo "--- removed $OLD_APP_NAME hourly backup cron"
+if [ "$RETIRE_OLD_APP" = "1" ]; then
+  if pm2 describe "$OLD_APP_NAME" >/dev/null 2>&1; then
+    echo "--- stopping replaced app: pm2 $OLD_APP_NAME (files kept in its own root)"
+    pm2 delete "$OLD_APP_NAME" >/dev/null
+    pm2 save >/dev/null
+  fi
+  if crontab -l 2>/dev/null | grep -qF "$OLD_APP_NAME-backup.sh"; then
+    { crontab -l 2>/dev/null | grep -Fv "$OLD_APP_NAME-backup.sh" || true; } | crontab -
+    echo "--- removed $OLD_APP_NAME hourly backup cron"
+  fi
+else
+  echo "--- leaving pm2 $OLD_APP_NAME and its backup cron alone (RETIRE_OLD_APP=0)"
 fi
 
 echo "--- pruning old releases (keeping $KEEP_RELEASES)"

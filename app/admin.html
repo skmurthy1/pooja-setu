@@ -75,8 +75,8 @@
     <p class="err" id="msg" hidden></p>
 
     <div id="tab-orders" class="card">
-      <h2>Orders</h2>
-      <p class="muted" style="margin-top:-6px">Newest first. Changing a status saves immediately.</p>
+      <h2>Orders <span id="liveStamp" class="muted" style="font-size:12px;font-weight:400"></span></h2>
+      <p class="muted" style="margin-top:-6px">Newest first. Changing a status saves immediately. This list refreshes by itself every 20 seconds.</p>
       <div id="orders"></div>
     </div>
 
@@ -117,6 +117,8 @@ function flash(text, bad){
 }
 
 /* ---------- auth ---------- */
+let signedIn = false;
+let ordersRev = null;
 async function boot(){
   try {
     const s = await api('/api/admin/session');
@@ -124,6 +126,9 @@ async function boot(){
   } catch { showLogin(); }
 }
 function showLogin(){
+  signedIn = false;
+  ordersRev = null;
+  lastOrderId = 0;
   $('#loginView').classList.remove('hide');
   $('#adminView').classList.add('hide');
   $('#logout').classList.add('hide');
@@ -135,6 +140,8 @@ async function showAdmin(email){
   $('#logout').classList.remove('hide');
   $('#who').classList.remove('hide');
   $('#who').textContent = email;
+  signedIn = true;
+  ordersRev = null;
   await Promise.all([loadOrders(), loadItems(), loadKits()]);
 }
 $('#loginForm').addEventListener('submit', async e => {
@@ -162,8 +169,11 @@ document.querySelector('.tabs').addEventListener('click', e => {
 });
 
 /* ---------- orders ---------- */
-async function loadOrders(){
-  const {orders} = await api('/api/admin/orders');
+let lastOrderId = 0;
+function renderOrders(orders){
+  lastOrderId = orders.length ? orders[0].id : 0;
+  const st = $('#liveStamp');
+  if (st) st.textContent = '· live ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
   $('#orders').innerHTML = orders.length ? orders.map(o => {
     const lines = o.lines.map(l => '<li>' + esc(l.name) + ' — ' + l.qty + ' × ' + fmt(l.unit_price) + ' = ' + fmt(l.line_total) + '</li>').join('');
     return '<div class="order">' +
@@ -180,6 +190,30 @@ async function loadOrders(){
       '</details></div>';
   }).join('') : '<p class="muted">No orders yet.</p>';
 }
+async function loadOrders(){
+  const {orders} = await api('/api/admin/orders');
+  renderOrders(orders);
+}
+async function pollAdmin(){
+  if (!signedIn || document.visibilityState === 'hidden') return;
+  try {
+    const rev = await api('/api/rev');
+    if (ordersRev === null) { ordersRev = rev.orders; return; }
+    if (rev.orders === ordersRev) return;
+    const a = document.activeElement;
+    if (a && a.closest && a.closest('#orders')) return;   // mid status change: try again next tick
+    ordersRev = rev.orders;
+    const {orders} = await api('/api/admin/orders');
+    const prev = lastOrderId;
+    const newest = orders.length ? orders[0].id : 0;
+    renderOrders(orders);
+    if (newest > prev) flash('New order #' + newest + ' arrived.');
+  } catch (ex) {
+    if (/not signed in|401/i.test(ex.message)) showLogin();
+  }
+}
+setInterval(pollAdmin, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollAdmin(); });
 $('#orders').addEventListener('change', async e => {
   const sel = e.target.closest('select[data-status]'); if (!sel) return;
   try {

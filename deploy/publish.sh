@@ -46,7 +46,9 @@ case "$MODE" in
              echo; echo '--- admin ---'; curl -s -o /dev/null -w 'HTTP %{http_code}\n' --max-time 5 http://$APP_BIND_HOST:$APP_PORT/admin;
              echo '--- data dir ---'; ls -la $APP_ROOT/data 2>/dev/null || echo 'no data dir';
              echo '--- caddy route port ---'; docker exec $CADDY_CONTAINER grep -A2 'host.docker.internal' /etc/caddy/Caddyfile | grep -E 'nexorasoftwares.store|host.docker.internal' | head -6;
-             echo '--- public ---'; curl -s -o /dev/null -w 'https://$DOMAIN -> HTTP %{http_code}\n' --max-time 20 https://$DOMAIN/ || true"
+             echo '--- host caddyfile ---'; ls -l $CADDY_FILE 2>/dev/null || echo 'no host file';
+             echo '--- revisions ---'; curl -s --max-time 5 http://$APP_BIND_HOST:$APP_PORT/api/rev || echo 'no answer';
+             echo; echo '--- public ---'; curl -s -o /dev/null -w 'https://$DOMAIN -> HTTP %{http_code}\n' --max-time 20 https://$DOMAIN/ || true"
     exit 0
     ;;
   deploy) ;;
@@ -82,8 +84,8 @@ ssh_run "cp '$APP_ROOT/incoming/ecosystem.config.cjs' '$APP_ROOT/incoming/ecosys
 
 echo "==> installing release and repointing $DOMAIN"
 ssh_run "APP_ROOT='$APP_ROOT' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' APP_BIND_HOST='$APP_BIND_HOST' \
-         DOMAIN='$DOMAIN' OLD_APP_NAME='$OLD_APP_NAME' OLD_APP_PORT='$OLD_APP_PORT' KEEP_RELEASES='$KEEP_RELEASES' \
-         CADDY_CONTAINER='$CADDY_CONTAINER' CADDY_COMPOSE='$CADDY_COMPOSE' \
+         DOMAIN='$DOMAIN' OLD_APP_NAME='$OLD_APP_NAME' OLD_APP_PORT='$OLD_APP_PORT' RETIRE_OLD_APP='$RETIRE_OLD_APP' KEEP_RELEASES='$KEEP_RELEASES' \
+         CADDY_CONTAINER='$CADDY_CONTAINER' CADDY_COMPOSE='$CADDY_COMPOSE' CADDY_FILE='$CADDY_FILE' \
          bash -s -- '$APP_ROOT/incoming/pooja-$TS.tgz' '$APP_ROOT/incoming/ecosystem-$TS.cjs'" < "$HERE/remote-install.sh"
 
 echo
@@ -92,7 +94,7 @@ for host in "$DOMAIN" "www.$DOMAIN"; do
   printf '%-40s ' "$host"
   body="$(curl -s --max-time 25 "https://$host/" || true)"
   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "https://$host/" || echo 000)"
-  title="$(printf '%s' "$body" | grep -oiE '<title>[^<]*</title>' | head -1 | sed 's/<[^>]*>//g')"
+  title="$(printf '%s' "$body" | grep -oiE '<title>[^<]*</title>' | head -1 | sed 's/<[^>]*>//g' || true)"
   echo "HTTP $code  ${title:0:70}"
 done
 printf '%-40s ' "plan download"
@@ -102,8 +104,11 @@ curl -s -o /dev/null -w 'HTTP %{http_code} %{size_download} bytes\n' --max-time 
 printf '%-40s ' "admin page"
 curl -s -o /dev/null -w 'HTTP %{http_code}\n' --max-time 25 "https://$DOMAIN/admin"
 printf '%-40s ' "catalogue api"
-curl -s --max-time 25 "https://$DOMAIN/api/catalogue" | head -c 160
+curl -s --max-time 25 "https://$DOMAIN/api/catalogue" | head -c 160 || true
 echo
 printf '%-40s ' "database"
 curl -s --max-time 25 "https://$DOMAIN/healthz"
+echo
+printf '%-40s ' "revisions"
+curl -s --max-time 25 "https://$DOMAIN/api/rev"
 echo
