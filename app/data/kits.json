@@ -1,0 +1,2344 @@
+{
+  "meta": {
+    "title": "PoojaSetu sample catalogue",
+    "note": "Illustrative sample data for prototype use only. Not live mandi prices.",
+    "generated": "2026-11-24",
+    "currency": "INR"
+  },
+  "kits": [
+    {
+      "id": "gruhapravesha",
+      "name": "Gruhapravesha",
+      "kn": "ಗೃಹಪ್ರವೇಶ",
+      "group": "home",
+      "benchmark": 7999,
+      "benchmarkSource": "ePoojaStore 31-item kit (retail)",
+      "desc": "Housewarming samagri for the first entry into a new home, including kalash, navadhanya, grains, cloth, and fresh items.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "ghe-500",
+          "qty": 1
+        },
+        {
+          "id": "hon-250",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 2
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "mgo-b",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "nav-250",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "dat-250",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 1
+        },
+        {
+          "id": "blo-1",
+          "qty": 5
+        },
+        {
+          "id": "tur-100",
+          "qty": 1
+        },
+        {
+          "id": "mat-10",
+          "qty": 1
+        },
+        {
+          "id": "hom-1kg",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 1
+        },
+        {
+          "id": "tul-b",
+          "qty": 1
+        },
+        {
+          "id": "tow-1",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 2604,
+      "packaging": 35,
+      "assembly": 186,
+      "totalCost": 2825,
+      "price": 3729,
+      "gm": 0.24249396621078018,
+      "savings": 0.5338167270908863,
+      "marketSum": 5007
+    },
+    {
+      "id": "vastu-shanti",
+      "name": "Vastu Shanti Pooja",
+      "kn": "ವಾಸ್ತು ಶಾಂತಿ ಪೂಜೆ",
+      "group": "home",
+      "benchmark": 4199,
+      "benchmarkSource": "Sample benchmark from comparable 18-item kits",
+      "desc": "Vastu correction and shanti homam for plots and homes before or after construction.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "ghe-500",
+          "qty": 1
+        },
+        {
+          "id": "hom-1kg",
+          "qty": 2
+        },
+        {
+          "id": "sam-5kg",
+          "qty": 1
+        },
+        {
+          "id": "nav-250",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 1753,
+      "packaging": 35,
+      "assembly": 123,
+      "totalCost": 1911,
+      "price": 2529,
+      "gm": 0.244345591142744,
+      "savings": 0.39771374136699217,
+      "marketSum": 3225
+    },
+    {
+      "id": "bhoomi-pooja",
+      "name": "Bhoomi Pooja",
+      "kn": "ಭೂಮಿ ಪೂಜೆ",
+      "group": "home",
+      "benchmark": 2499,
+      "benchmarkSource": "Sample benchmark from comparable 12-item kits",
+      "desc": "Groundbreaking ritual set for starting construction, with navadhanya and soil-offering items.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "nav-250",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "mat-10",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 923,
+      "packaging": 35,
+      "assembly": 107,
+      "totalCost": 1065,
+      "price": 1409,
+      "gm": 0.24442157558552155,
+      "savings": 0.4361744697879152,
+      "marketSum": 1767
+    },
+    {
+      "id": "office-opening",
+      "name": "Office / Shop Opening",
+      "kn": "ಕಚೇರಿ / ಅಂಗಡಿ ಉದ್ಘಾಟನೆ",
+      "group": "home",
+      "benchmark": 3499,
+      "benchmarkSource": "ePoojaStore new-office kit class",
+      "desc": "Ayudha and Lakshmi pooja set for opening a shop, office, or workshop.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 1
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "kun-250",
+          "qty": 1
+        },
+        {
+          "id": "hal-250",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "hon-250",
+          "qty": 1
+        },
+        {
+          "id": "dry-250",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 1534,
+      "packaging": 35,
+      "assembly": 123,
+      "totalCost": 1692,
+      "price": 2239,
+      "gm": 0.24446181330951303,
+      "savings": 0.3601028865390111,
+      "marketSum": 2940
+    },
+    {
+      "id": "wedding-muhurtham",
+      "name": "Wedding Muhurtham",
+      "kn": "ಮದುವೆ ಮುಹೂರ್ತ",
+      "group": "life",
+      "benchmark": 12999,
+      "benchmarkSource": "Sample benchmark from premium wedding samagri sets",
+      "desc": "Full muhurtham set covering kanyadaanam, mangalya dharanam, and griha pravesha follow-on items.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "bow-1",
+          "qty": 1
+        },
+        {
+          "id": "ara-1",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 3
+        },
+        {
+          "id": "blo-1",
+          "qty": 10
+        },
+        {
+          "id": "kan-1",
+          "qty": 2
+        },
+        {
+          "id": "ang-1",
+          "qty": 2
+        },
+        {
+          "id": "tow-1",
+          "qty": 4
+        },
+        {
+          "id": "ghe-500",
+          "qty": 2
+        },
+        {
+          "id": "hon-250",
+          "qty": 2
+        },
+        {
+          "id": "dry-250",
+          "qty": 2
+        },
+        {
+          "id": "coc-1",
+          "qty": 6
+        },
+        {
+          "id": "bet-50",
+          "qty": 2
+        },
+        {
+          "id": "are-100",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 3
+        },
+        {
+          "id": "mar-500",
+          "qty": 4
+        },
+        {
+          "id": "jas-250",
+          "qty": 2
+        },
+        {
+          "id": "ros-250",
+          "qty": 2
+        },
+        {
+          "id": "kun-250",
+          "qty": 1
+        },
+        {
+          "id": "hal-250",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 2
+        },
+        {
+          "id": "cam-50",
+          "qty": 2
+        },
+        {
+          "id": "aga-20",
+          "qty": 2
+        },
+        {
+          "id": "wic-50",
+          "qty": 2
+        },
+        {
+          "id": "nav-250",
+          "qty": 2
+        },
+        {
+          "id": "jag-500",
+          "qty": 2
+        },
+        {
+          "id": "dat-250",
+          "qty": 2
+        },
+        {
+          "id": "tur-100",
+          "qty": 2
+        },
+        {
+          "id": "hom-1kg",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 2
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 2
+        },
+        {
+          "id": "tul-b",
+          "qty": 1
+        },
+        {
+          "id": "mgo-b",
+          "qty": 2
+        },
+        {
+          "id": "mat-10",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 6541,
+      "packaging": 35,
+      "assembly": 217,
+      "totalCost": 6793,
+      "price": 8969,
+      "gm": 0.24262125097558285,
+      "savings": 0.3100238479883068,
+      "marketSum": 12544
+    },
+    {
+      "id": "engagement",
+      "name": "Engagement (Nischayathartham)",
+      "kn": "ನಿಶ್ಚಯತಾರ್ಥಂ",
+      "group": "life",
+      "benchmark": 4999,
+      "benchmarkSource": "Sample benchmark from engagement samagri sets",
+      "desc": "Betrothal set with tamboolam, fruits, cloth, and ring-ceremony items.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 4
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "ban-12",
+          "qty": 2
+        },
+        {
+          "id": "mar-500",
+          "qty": 2
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "dry-250",
+          "qty": 2
+        },
+        {
+          "id": "hon-250",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 1
+        },
+        {
+          "id": "blo-1",
+          "qty": 4
+        },
+        {
+          "id": "kan-1",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "dat-250",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 2231,
+      "packaging": 35,
+      "assembly": 138,
+      "totalCost": 2404,
+      "price": 3179,
+      "gm": 0.2439257628184964,
+      "savings": 0.3640728145629126,
+      "marketSum": 4297
+    },
+    {
+      "id": "seemantham",
+      "name": "Seemantham (Baby Shower)",
+      "kn": "ಸೀಮಂತಂ",
+      "group": "life",
+      "benchmark": 4499,
+      "benchmarkSource": "Sample benchmark from seemantham sets",
+      "desc": "Baby-shower ritual set with bangles, turmeric, fruits, and cloth for the mother-to-be.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 2
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "kun-250",
+          "qty": 1
+        },
+        {
+          "id": "hal-250",
+          "qty": 1
+        },
+        {
+          "id": "tur-100",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "dry-250",
+          "qty": 1
+        },
+        {
+          "id": "hon-250",
+          "qty": 1
+        },
+        {
+          "id": "blo-1",
+          "qty": 3
+        },
+        {
+          "id": "dho-1",
+          "qty": 1
+        },
+        {
+          "id": "mgo-b",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 1814,
+      "packaging": 35,
+      "assembly": 138,
+      "totalCost": 1987,
+      "price": 2629,
+      "gm": 0.24433244579688082,
+      "savings": 0.4156479217603912,
+      "marketSum": 3510
+    },
+    {
+      "id": "namakaranam",
+      "name": "Namakaranam (Naming)",
+      "kn": "ನಾಮಕರಣ",
+      "group": "life",
+      "benchmark": 2999,
+      "benchmarkSource": "ePoojaStore naming kit class (₹1,199–₹2,999)",
+      "desc": "Naming ceremony set with cradle-side items, sweets, and formal samagri.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "hon-250",
+          "qty": 1
+        },
+        {
+          "id": "dry-250",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 1
+        },
+        {
+          "id": "blo-1",
+          "qty": 2
+        }
+      ],
+      "mandiCost": 1449,
+      "packaging": 35,
+      "assembly": 123,
+      "totalCost": 1607,
+      "price": 2129,
+      "gm": 0.24528417097228736,
+      "savings": 0.2900966988996332,
+      "marketSum": 2812
+    },
+    {
+      "id": "annaprashana",
+      "name": "Annaprashana (First Feeding)",
+      "kn": "ಅನ್ನಪ್ರಾಶನ",
+      "group": "life",
+      "benchmark": 2499,
+      "benchmarkSource": "Sample benchmark from first-feeding sets",
+      "desc": "First-rice ceremony set with feeding bowl, grains, and blessing items.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "bow-1",
+          "qty": 1
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "hon-250",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 1251,
+      "packaging": 35,
+      "assembly": 117,
+      "totalCost": 1403,
+      "price": 1859,
+      "gm": 0.2451102743410435,
+      "savings": 0.25610244097639057,
+      "marketSum": 2412
+    },
+    {
+      "id": "upanayanam",
+      "name": "Upanayanam (Thread Ceremony)",
+      "kn": "ಉಪನಯನ",
+      "group": "life",
+      "benchmark": 7799,
+      "benchmarkSource": "ePoojaStore Upanayanam kit (retail)",
+      "desc": "Sacred-thread ceremony set including dhoti, kanduva, homam, and barber-ritual items.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "ghe-500",
+          "qty": 2
+        },
+        {
+          "id": "hom-1kg",
+          "qty": 3
+        },
+        {
+          "id": "sam-5kg",
+          "qty": 1
+        },
+        {
+          "id": "nav-250",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 2
+        },
+        {
+          "id": "kan-1",
+          "qty": 2
+        },
+        {
+          "id": "ang-1",
+          "qty": 2
+        },
+        {
+          "id": "tow-1",
+          "qty": 2
+        },
+        {
+          "id": "coc-1",
+          "qty": 4
+        },
+        {
+          "id": "ban-12",
+          "qty": 2
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 3
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "kun-250",
+          "qty": 1
+        },
+        {
+          "id": "hal-250",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 2
+        },
+        {
+          "id": "aga-20",
+          "qty": 2
+        },
+        {
+          "id": "wic-50",
+          "qty": 2
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "hon-250",
+          "qty": 1
+        },
+        {
+          "id": "dry-250",
+          "qty": 1
+        },
+        {
+          "id": "tur-100",
+          "qty": 1
+        },
+        {
+          "id": "mat-10",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 4364,
+      "packaging": 35,
+      "assembly": 186,
+      "totalCost": 4585,
+      "price": 6059,
+      "gm": 0.24334213566595145,
+      "savings": 0.22310552634953199,
+      "marketSum": 8142
+    },
+    {
+      "id": "satyanarayana",
+      "name": "Satyanarayana Swamy Pooja",
+      "kn": "ಸತ್ಯನಾರಾಯಣ ಸ್ವಾಮಿ ಪೂಜೆ",
+      "group": "deity",
+      "benchmark": 2950,
+      "benchmarkSource": "ePoojaStore Satyanarayana kit (retail)",
+      "desc": "Vratham set with 21 betel leaves, fruits, rava sheera ingredients, and katha items.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 1
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "ghe-250",
+          "qty": 1
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 1
+        },
+        {
+          "id": "dat-250",
+          "qty": 1
+        },
+        {
+          "id": "tul-b",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 1384,
+      "packaging": 35,
+      "assembly": 138,
+      "totalCost": 1557,
+      "price": 2059,
+      "gm": 0.24403108305002408,
+      "savings": 0.30203389830508476,
+      "marketSum": 2597
+    },
+    {
+      "id": "ganapathi-homam",
+      "name": "Ganapathi Homam",
+      "kn": "ಗಣಪತಿ ಹೋಮ",
+      "group": "deity",
+      "benchmark": 3299,
+      "benchmarkSource": "ePoojaStore Ganapathi Homam kit (retail)",
+      "desc": "Homam set with modaka ingredients, durva grass, homam samagri, and purnahuti.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "hom-1kg",
+          "qty": 2
+        },
+        {
+          "id": "sam-5kg",
+          "qty": 1
+        },
+        {
+          "id": "das-100",
+          "qty": 1
+        },
+        {
+          "id": "ghe-500",
+          "qty": 1
+        },
+        {
+          "id": "nav-250",
+          "qty": 1
+        },
+        {
+          "id": "pur-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 1
+        },
+        {
+          "id": "mat-10",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 1738,
+      "packaging": 35,
+      "assembly": 144,
+      "totalCost": 1917,
+      "price": 2539,
+      "gm": 0.24494289090192975,
+      "savings": 0.23037284025462262,
+      "marketSum": 3192
+    },
+    {
+      "id": "navagraha-homam",
+      "name": "Navagraha Homam",
+      "kn": "ನವಗ್ರಹ ಹೋಮ",
+      "group": "deity",
+      "benchmark": 11999,
+      "benchmarkSource": "ePoojaStore Navagraha Homam kit (retail)",
+      "desc": "Nine-graha shanti homam with nine grains, nine cloth pieces, and a large samagri load.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "hom-1kg",
+          "qty": 4
+        },
+        {
+          "id": "sam-5kg",
+          "qty": 2
+        },
+        {
+          "id": "das-100",
+          "qty": 2
+        },
+        {
+          "id": "ghe-1l",
+          "qty": 1
+        },
+        {
+          "id": "nav-250",
+          "qty": 3
+        },
+        {
+          "id": "pur-1",
+          "qty": 1
+        },
+        {
+          "id": "sru-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 4
+        },
+        {
+          "id": "ban-12",
+          "qty": 2
+        },
+        {
+          "id": "bet-50",
+          "qty": 2
+        },
+        {
+          "id": "are-100",
+          "qty": 2
+        },
+        {
+          "id": "mar-500",
+          "qty": 4
+        },
+        {
+          "id": "jas-250",
+          "qty": 2
+        },
+        {
+          "id": "kun-250",
+          "qty": 1
+        },
+        {
+          "id": "hal-250",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 2
+        },
+        {
+          "id": "cam-50",
+          "qty": 2
+        },
+        {
+          "id": "aga-20",
+          "qty": 2
+        },
+        {
+          "id": "wic-50",
+          "qty": 2
+        },
+        {
+          "id": "jag-500",
+          "qty": 2
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 2
+        },
+        {
+          "id": "ses-250",
+          "qty": 1
+        },
+        {
+          "id": "bar-250",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 2
+        },
+        {
+          "id": "blo-1",
+          "qty": 9
+        },
+        {
+          "id": "mat-10",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 4888,
+      "packaging": 35,
+      "assembly": 186,
+      "totalCost": 5109,
+      "price": 6749,
+      "gm": 0.24292635946066088,
+      "savings": 0.437536461371781,
+      "marketSum": 9157
+    },
+    {
+      "id": "chandi-homam",
+      "name": "Chandi Homam",
+      "kn": "ಚಂಡಿ ಹೋಮ",
+      "group": "deity",
+      "benchmark": 14999,
+      "benchmarkSource": "Sample benchmark for large Chandi homam sets",
+      "desc": "Large Devi homam set with extended samagri, ghee, and nine-day ritual consumables.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "hom-1kg",
+          "qty": 6
+        },
+        {
+          "id": "sam-5kg",
+          "qty": 3
+        },
+        {
+          "id": "das-100",
+          "qty": 2
+        },
+        {
+          "id": "ghe-1l",
+          "qty": 2
+        },
+        {
+          "id": "nav-250",
+          "qty": 4
+        },
+        {
+          "id": "pur-1",
+          "qty": 1
+        },
+        {
+          "id": "sru-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 6
+        },
+        {
+          "id": "ban-12",
+          "qty": 3
+        },
+        {
+          "id": "bet-50",
+          "qty": 3
+        },
+        {
+          "id": "are-100",
+          "qty": 3
+        },
+        {
+          "id": "mar-500",
+          "qty": 6
+        },
+        {
+          "id": "jas-250",
+          "qty": 2
+        },
+        {
+          "id": "ros-250",
+          "qty": 2
+        },
+        {
+          "id": "kun-250",
+          "qty": 2
+        },
+        {
+          "id": "hal-250",
+          "qty": 2
+        },
+        {
+          "id": "san-50",
+          "qty": 2
+        },
+        {
+          "id": "cam-50",
+          "qty": 3
+        },
+        {
+          "id": "aga-20",
+          "qty": 3
+        },
+        {
+          "id": "wic-50",
+          "qty": 3
+        },
+        {
+          "id": "jag-500",
+          "qty": 3
+        },
+        {
+          "id": "sug-500",
+          "qty": 2
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 3
+        },
+        {
+          "id": "ses-250",
+          "qty": 1
+        },
+        {
+          "id": "bar-250",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 3
+        },
+        {
+          "id": "blo-1",
+          "qty": 9
+        },
+        {
+          "id": "mat-10",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 6760,
+      "packaging": 35,
+      "assembly": 191,
+      "totalCost": 6986,
+      "price": 9229,
+      "gm": 0.24304583378480882,
+      "savings": 0.3846923128208547,
+      "marketSum": 12414
+    },
+    {
+      "id": "rudrabhishekam",
+      "name": "Rudrabhishekam",
+      "kn": "ರುದ್ರಾಭಿಷೇಕ",
+      "group": "deity",
+      "benchmark": 4999,
+      "benchmarkSource": "Sample benchmark for abhishekam sets",
+      "desc": "Abhishekam set with milk, curd, honey, ghee, fruits, and bilva leaves.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "bow-1",
+          "qty": 1
+        },
+        {
+          "id": "ghe-500",
+          "qty": 1
+        },
+        {
+          "id": "hon-250",
+          "qty": 2
+        },
+        {
+          "id": "coc-1",
+          "qty": 4
+        },
+        {
+          "id": "ban-12",
+          "qty": 2
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 2
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "mgo-b",
+          "qty": 1
+        },
+        {
+          "id": "tul-b",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "flo-milk",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 2040,
+      "packaging": 35,
+      "assembly": 138,
+      "totalCost": 2213,
+      "price": 2929,
+      "gm": 0.24460908159781497,
+      "savings": 0.41408281656331264,
+      "marketSum": 3822
+    },
+    {
+      "id": "varalakshmi",
+      "name": "Varalakshmi Vratham",
+      "kn": "ವರಲಕ್ಷ್ಮಿ ವ್ರತ",
+      "group": "deity",
+      "benchmark": 3199,
+      "benchmarkSource": "Sample benchmark for vratham sets",
+      "desc": "Vratham set with kalash, coconut, toram, flowers, and festival food items.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 2
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "ros-250",
+          "qty": 1
+        },
+        {
+          "id": "kun-250",
+          "qty": 1
+        },
+        {
+          "id": "hal-250",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "ghe-250",
+          "qty": 1
+        },
+        {
+          "id": "dry-250",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 2
+        },
+        {
+          "id": "blo-1",
+          "qty": 2
+        }
+      ],
+      "mandiCost": 1962,
+      "packaging": 35,
+      "assembly": 133,
+      "totalCost": 2130,
+      "price": 2819,
+      "gm": 0.24445193330968418,
+      "savings": 0.11878712097530478,
+      "marketSum": 3737
+    },
+    {
+      "id": "lakshmi-kubera",
+      "name": "Lakshmi Kubera Pooja",
+      "kn": "ಲಕ್ಷ್ಮಿ ಕುಬೇರ ಪೂಜೆ",
+      "group": "deity",
+      "benchmark": 3499,
+      "benchmarkSource": "Sample benchmark for wealth-pooja sets",
+      "desc": "Wealth pooja set with silver coin, kumkum, lotus, and Kubera offerings.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "lot-2",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 1
+        },
+        {
+          "id": "jas-250",
+          "qty": 1
+        },
+        {
+          "id": "kun-250",
+          "qty": 1
+        },
+        {
+          "id": "hal-250",
+          "qty": 1
+        },
+        {
+          "id": "san-50",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "hon-250",
+          "qty": 1
+        },
+        {
+          "id": "dry-250",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 1792,
+      "packaging": 35,
+      "assembly": 133,
+      "totalCost": 1960,
+      "price": 2589,
+      "gm": 0.24293163383545763,
+      "savings": 0.2600743069448414,
+      "marketSum": 3445
+    },
+    {
+      "id": "brahmotsavam",
+      "name": "Brahmotsavam Bulk Pack",
+      "kn": "ಬ್ರಹ್ಮೋತ್ಸವ ಬಲ್ಕ್",
+      "group": "temple",
+      "benchmark": 32999,
+      "benchmarkSource": "Quote-based temple pack (sample benchmark)",
+      "desc": "Multi-day temple festival consumables: bulk incense, camphor, ghee, flowers, and annadanam staples.",
+      "lines": [
+        {
+          "id": "inc-100",
+          "qty": 2
+        },
+        {
+          "id": "cam-b",
+          "qty": 3
+        },
+        {
+          "id": "ghe-5l",
+          "qty": 2
+        },
+        {
+          "id": "ann-25",
+          "qty": 2
+        },
+        {
+          "id": "dal-10",
+          "qty": 2
+        },
+        {
+          "id": "oil-15",
+          "qty": 1
+        },
+        {
+          "id": "jag-10",
+          "qty": 1
+        },
+        {
+          "id": "ban-100",
+          "qty": 2
+        },
+        {
+          "id": "mar-500",
+          "qty": 10
+        },
+        {
+          "id": "jas-250",
+          "qty": 4
+        },
+        {
+          "id": "coc-1",
+          "qty": 50
+        },
+        {
+          "id": "bet-50",
+          "qty": 10
+        },
+        {
+          "id": "are-100",
+          "qty": 5
+        },
+        {
+          "id": "kun-250",
+          "qty": 5
+        },
+        {
+          "id": "hal-250",
+          "qty": 5
+        },
+        {
+          "id": "aga-20",
+          "qty": 10
+        },
+        {
+          "id": "wic-50",
+          "qty": 10
+        }
+      ],
+      "mandiCost": 21075,
+      "packaging": 35,
+      "assembly": 117,
+      "totalCost": 21227,
+      "price": 28019,
+      "gm": 0.24241050715585846,
+      "savings": 0.15091366405042578,
+      "marketSum": 30600
+    },
+    {
+      "id": "kumbhabhishekam",
+      "name": "Kumbhabhishekam Bulk Pack",
+      "kn": "ಕುಂಭಾಭಿಷೇಕ ಬಲ್ಕ್",
+      "group": "temple",
+      "benchmark": 79999,
+      "benchmarkSource": "Quote-based temple pack (sample benchmark)",
+      "desc": "Consecration-scale pack with multiple kalash, large ghee, homam samagri, and abhishekam consumables.",
+      "lines": [
+        {
+          "id": "kal-1",
+          "qty": 9
+        },
+        {
+          "id": "lam-1",
+          "qty": 9
+        },
+        {
+          "id": "ghe-5l",
+          "qty": 4
+        },
+        {
+          "id": "hom-1kg",
+          "qty": 20
+        },
+        {
+          "id": "sam-5kg",
+          "qty": 10
+        },
+        {
+          "id": "das-100",
+          "qty": 5
+        },
+        {
+          "id": "nav-250",
+          "qty": 10
+        },
+        {
+          "id": "coc-1",
+          "qty": 108
+        },
+        {
+          "id": "ban-100",
+          "qty": 4
+        },
+        {
+          "id": "bet-50",
+          "qty": 20
+        },
+        {
+          "id": "are-100",
+          "qty": 10
+        },
+        {
+          "id": "mar-500",
+          "qty": 20
+        },
+        {
+          "id": "jas-250",
+          "qty": 10
+        },
+        {
+          "id": "ros-250",
+          "qty": 10
+        },
+        {
+          "id": "kun-250",
+          "qty": 10
+        },
+        {
+          "id": "hal-250",
+          "qty": 10
+        },
+        {
+          "id": "san-50",
+          "qty": 5
+        },
+        {
+          "id": "cam-b",
+          "qty": 5
+        },
+        {
+          "id": "inc-100",
+          "qty": 3
+        },
+        {
+          "id": "ann-25",
+          "qty": 3
+        },
+        {
+          "id": "dal-10",
+          "qty": 3
+        },
+        {
+          "id": "oil-15",
+          "qty": 2
+        },
+        {
+          "id": "jag-10",
+          "qty": 2
+        },
+        {
+          "id": "dho-1",
+          "qty": 10
+        },
+        {
+          "id": "blo-1",
+          "qty": 20
+        },
+        {
+          "id": "tow-1",
+          "qty": 20
+        },
+        {
+          "id": "ang-1",
+          "qty": 10
+        }
+      ],
+      "mandiCost": 55448,
+      "packaging": 35,
+      "assembly": 170,
+      "totalCost": 55653,
+      "price": 73469,
+      "gm": 0.24250091875484903,
+      "savings": 0.08162602032525407,
+      "marketSum": 89035
+    },
+    {
+      "id": "mandala-pooja",
+      "name": "Mandala Pooja Pack",
+      "kn": "ಮಂಡಲ ಪೂಜೆ",
+      "group": "temple",
+      "benchmark": 11999,
+      "benchmarkSource": "Sample benchmark for 41-day packs",
+      "desc": "Forty-one-day pooja consumables for Ayyappa and Devi mandala vrathams.",
+      "lines": [
+        {
+          "id": "inc-100",
+          "qty": 1
+        },
+        {
+          "id": "cam-b",
+          "qty": 1
+        },
+        {
+          "id": "ghe-1l",
+          "qty": 2
+        },
+        {
+          "id": "ann-25",
+          "qty": 1
+        },
+        {
+          "id": "jag-10",
+          "qty": 1
+        },
+        {
+          "id": "ban-100",
+          "qty": 1
+        },
+        {
+          "id": "mar-500",
+          "qty": 4
+        },
+        {
+          "id": "coc-1",
+          "qty": 20
+        },
+        {
+          "id": "bet-50",
+          "qty": 4
+        },
+        {
+          "id": "are-100",
+          "qty": 2
+        },
+        {
+          "id": "kun-250",
+          "qty": 3
+        },
+        {
+          "id": "hal-250",
+          "qty": 3
+        },
+        {
+          "id": "aga-20",
+          "qty": 4
+        },
+        {
+          "id": "wic-50",
+          "qty": 4
+        },
+        {
+          "id": "dho-1",
+          "qty": 4
+        },
+        {
+          "id": "ghe-500",
+          "qty": 2
+        }
+      ],
+      "mandiCost": 8121,
+      "packaging": 35,
+      "assembly": 112,
+      "totalCost": 8268,
+      "price": 10919,
+      "gm": 0.24278780108068504,
+      "savings": 0.09000750062505208,
+      "marketSum": 12795
+    },
+    {
+      "id": "annadanam",
+      "name": "Annadanam Supplies",
+      "kn": "ಅನ್ನದಾನ ಸಾಮಗ್ರಿ",
+      "group": "temple",
+      "benchmark": 10999,
+      "benchmarkSource": "Sample benchmark for 100-meal packs",
+      "desc": "Community-meal staples sized for roughly 100 servings.",
+      "lines": [
+        {
+          "id": "ann-25",
+          "qty": 2
+        },
+        {
+          "id": "dal-10",
+          "qty": 2
+        },
+        {
+          "id": "oil-15",
+          "qty": 1
+        },
+        {
+          "id": "jag-10",
+          "qty": 1
+        },
+        {
+          "id": "salt-500",
+          "qty": 4
+        },
+        {
+          "id": "ban-100",
+          "qty": 1
+        },
+        {
+          "id": "pla-10",
+          "qty": 4
+        },
+        {
+          "id": "sug-500",
+          "qty": 2
+        },
+        {
+          "id": "ghe-1l",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 7692,
+      "packaging": 35,
+      "assembly": 75,
+      "totalCost": 7802,
+      "price": 10299,
+      "gm": 0.24249150402951744,
+      "savings": 0.06364214928629876,
+      "marketSum": 10234
+    },
+    {
+      "id": "shraddha",
+      "name": "Shraddha / Vaikunta Samaradhane",
+      "kn": "ಶ್ರಾದ್ಧ / ವೈಕುಂಠ ಸಮಾರಾಧನೆ",
+      "group": "temple",
+      "benchmark": 4499,
+      "benchmarkSource": "Sample benchmark for memorial ritual sets",
+      "desc": "Memorial ritual set with dhoti, rice, sesame, and daana items for the officiating family.",
+      "lines": [
+        {
+          "id": "kal-s",
+          "qty": 1
+        },
+        {
+          "id": "lam-1",
+          "qty": 1
+        },
+        {
+          "id": "tha-1",
+          "qty": 1
+        },
+        {
+          "id": "dho-1",
+          "qty": 2
+        },
+        {
+          "id": "tow-1",
+          "qty": 2
+        },
+        {
+          "id": "kan-1",
+          "qty": 1
+        },
+        {
+          "id": "ric-1kg",
+          "qty": 3
+        },
+        {
+          "id": "ses-250",
+          "qty": 2
+        },
+        {
+          "id": "nav-250",
+          "qty": 1
+        },
+        {
+          "id": "jag-500",
+          "qty": 1
+        },
+        {
+          "id": "sug-500",
+          "qty": 1
+        },
+        {
+          "id": "coc-1",
+          "qty": 2
+        },
+        {
+          "id": "ban-12",
+          "qty": 1
+        },
+        {
+          "id": "bet-50",
+          "qty": 1
+        },
+        {
+          "id": "are-100",
+          "qty": 1
+        },
+        {
+          "id": "kun-100",
+          "qty": 1
+        },
+        {
+          "id": "hal-100",
+          "qty": 1
+        },
+        {
+          "id": "cam-50",
+          "qty": 1
+        },
+        {
+          "id": "aga-20",
+          "qty": 1
+        },
+        {
+          "id": "wic-50",
+          "qty": 1
+        },
+        {
+          "id": "mat-10",
+          "qty": 1
+        }
+      ],
+      "mandiCost": 1943,
+      "packaging": 35,
+      "assembly": 138,
+      "totalCost": 2116,
+      "price": 2799,
+      "gm": 0.2440014290818148,
+      "savings": 0.3778617470549011,
+      "marketSum": 3752
+    }
+  ]
+}

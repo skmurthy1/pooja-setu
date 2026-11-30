@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# ============================================================================
+# Runs ON the server, pushed by publish.sh. Do not run locally.
+#
+# A static release: unpack the site under releases/<TS>, flip `current`, reload
+# pm2, health-check, then repoint the existing Caddy site block from the old
+# grocery port to this app's port. Two files must be edited for the route to
+# survive a container recreate: the live /etc/caddy/Caddyfile AND the heredoc
+# in the compose file that regenerates it. Caddy is reloaded, never restarted.
+#
+# The grocery process and its hourly backup cron are removed only after this
+# site answers. /root/grocery itself is left on disk untouched.
+# ============================================================================
+set -euo pipefail
+
+APP_ROOT="${APP_ROOT:?APP_ROOT required}"
+APP_NAME="${APP_NAME:-pooja}"
+APP_PORT="${APP_PORT:-3200}"
+APP_BIND_HOST="${APP_BIND_HOST:-172.17.0.1}"
+DOMAIN="${DOMAIN:-nexorasoftwares.store}"
+OLD_APP_NAME="${OLD_APP_NAME:-grocery}"
+OLD_APP_PORT="${OLD_APP_PORT:-3100}"
+KEEP_RELEASES="${KEEP_RELEASES:-3}"
+CADDY_CONTAINER="${CADDY_CONTAINER:-secure-wordpress-nexorabooks-route-caddy-1}"
+CADDY_COMPOSE="${CADDY_COMPOSE:-/docker/secure-wordpress-nexorabooks-route/docker-compose.yml}"
+
+SITE_TARBALL="${1:?usage: remote-install.sh <site tarball> <ecosystem file>}"
+ECOSYSTEM_SRC="${2:?usage: remote-install.sh <site tarball> <ecosystem file>}"
+
+TS="$(date -u +%Y%m%d%H%M%S)"
+REL="$APP_ROOT/releases/$TS"
+CURRENT="$APP_ROOT/current"
+LOG="$APP_ROOT/logs/deploy-$TS.log"
+
+mkdir -p "$APP_ROOT/releases" "$APP_ROOT/logs"
+exec > >(tee -a "$LOG") 2>&1
+echo "==> PoojaSetu release $TS  root $APP_ROOT  port $APP_PORT"
+
+exec 9> "$APP_ROOT/.deploy.lock"
+flock -n 9 || { echo "!!! another deploy holds the lock" >&2; exit 1; }
+
+echo "--- unpack"
+mkdir -p "$REL/site"
+tar -xzf "$SITE_TARBALL" -C "$REL/site" --strip-components=1
+
+# server.cjs and the pm2 config live outside releases so every release is
+# served by the same tiny process.
+install -m 0644 "$APP_ROOT/incoming/server.cjs" "$APP_ROOT/server.cjs"
+install -m 0644 "$ECOSYSTEM_SRC" "$APP_ROOT/ecosystem.config.cjs"
+
+PREV="$(readlink -f "$CURRENT" 2>/dev/null || true)"
+ln -sfn "$REL" "$CURRENT"
+
+start_or_reload() {
+  if pm2 describe "$APP_NAME" >/dev/null 2>&1; then
+    pm2 reload "$APP_ROOT/ecosystem.config.cjs" --update-env >/dev/null
+  else
+    pm2 start "$APP_ROOT/ecosystem.config.cjs" >/dev/null
+  fi
+  pm2 save >/dev/null
+}
+
+healthy() {
+  local i code
+  for i in $(seq 1 15); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 "http://$APP_BIND_HOST:$APP_PORT/" || echo 000)"
+    [ "$code" = "200" ] && { echo "--- health OK (HTTP 200)"; return 0; }
+    sleep 2
+  done
+  echo "--- health FAILED (last HTTP $code)"
+  return 1
+}
+
+echo "--- start/reload pm2 $APP_NAME"
+start_or_reload
+
+if ! healthy; then
+  echo "!!! new site is not serving"
+  if [ -n "$PREV" ] && [ -d "$PREV" ]; then
+    ln -sfn "$PREV" "$CURRENT"
+    start_or_reload
+    echo "==> rolled back to $PREV"
+  fi
+  exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# Repoint the domain's Caddy block: OLD_APP_PORT -> APP_PORT. Idempotent.
+# ---------------------------------------------------------------------------
+echo "--- caddy: $DOMAIN -> host.docker.internal:$APP_PORT"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+docker ps --format '{{.Names}}' | grep -qx "$CADDY_CONTAINER" || {
+  echo "!!! $CADDY_CONTAINER is not running — the site is up on the bridge but not reachable" >&2
+  exit 1
+}
+docker exec "$CADDY_CONTAINER" cat /etc/caddy/Caddyfile > "$WORK/live"
+cp "$WORK/live" "$WORK/live.bak"
+
+python3 - "$WORK/live" "$DOMAIN" "$OLD_APP_PORT" "$APP_PORT" <<'PY'
+import sys
+path, domain, old, new = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+text = open(path, encoding="utf-8").read()
+if f"host.docker.internal:{new}" in text and f"host.docker.internal:{old}" not in text:
+    print("--- live Caddyfile already points at", new)
+    sys.exit(0)
+if f"host.docker.internal:{old}" not in text:
+    sys.exit(f"no live route for port {old} to replace — not guessing")
+open(path, "w", encoding="utf-8").write(text.replace(f"host.docker.internal:{old}", f"host.docker.internal:{new}"))
+print("--- live Caddyfile repointed")
+PY
+
+if ! docker exec "$CADDY_CONTAINER" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+  docker cp "$WORK/live.bak" "$CADDY_CONTAINER:/etc/caddy/Caddyfile"
+  echo "!!! validation failed — restored the previous Caddyfile" >&2
+  exit 1
+fi
+
+if ! grep -q "host.docker.internal:$APP_PORT" "$WORK/live.bak"; then
+  docker cp "$WORK/live" "$CADDY_CONTAINER:/etc/caddy/Caddyfile"
+  docker exec "$CADDY_CONTAINER" caddy reload --config /etc/caddy/Caddyfile
+fi
+
+# compose heredoc: without this the route reverts on the next container recreate
+if [ -f "$CADDY_COMPOSE" ]; then
+  cp "$CADDY_COMPOSE" "$WORK/compose.bak"
+  python3 - "$CADDY_COMPOSE" "$OLD_APP_PORT" "$APP_PORT" <<'PY'
+import sys
+path, old, new = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(path, encoding="utf-8").read()
+if f"host.docker.internal:{new}" in text and f"host.docker.internal:{old}" not in text:
+    print("--- compose heredoc already points at", new)
+else:
+    open(path, "w", encoding="utf-8").write(text.replace(f"host.docker.internal:{old}", f"host.docker.internal:{new}"))
+    print("--- compose heredoc repointed")
+PY
+  if ! docker compose -f "$CADDY_COMPOSE" config >/dev/null 2>&1; then
+    cp "$WORK/compose.bak" "$CADDY_COMPOSE"
+    echo "!!! compose file did not validate — restored it" >&2
+    exit 1
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# Retire the replaced app only now that the domain answers from this release.
+# ---------------------------------------------------------------------------
+if pm2 describe "$OLD_APP_NAME" >/dev/null 2>&1; then
+  echo "--- stopping replaced app: pm2 $OLD_APP_NAME (files kept in its own root)"
+  pm2 delete "$OLD_APP_NAME" >/dev/null
+  pm2 save >/dev/null
+fi
+if crontab -l 2>/dev/null | grep -qF "$OLD_APP_NAME-backup.sh"; then
+  { crontab -l 2>/dev/null | grep -Fv "$OLD_APP_NAME-backup.sh" || true; } | crontab -
+  echo "--- removed $OLD_APP_NAME hourly backup cron"
+fi
+
+echo "--- pruning old releases (keeping $KEEP_RELEASES)"
+ls -1dt "$APP_ROOT"/releases/*/ 2>/dev/null | tail -n "+$((KEEP_RELEASES + 1))" | while read -r old; do
+  [ "$old" = "$PREV/" ] && continue
+  rm -rf "$old"
+done
+
+rm -f "$SITE_TARBALL"
+echo "==> deployed $REL"
+echo "    bridge: http://$APP_BIND_HOST:$APP_PORT/  public: https://$DOMAIN/"
